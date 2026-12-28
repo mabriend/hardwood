@@ -86,3 +86,16 @@ test('password: access, signed session and lockout after too many failures', asy
     assert.equal(await code('/', cookie), 200);
   } finally { s.close(); s.closeAllConnections(); }
 });
+
+test('app icons: every referenced PNG exists, has the declared size and is not blank', async () => {
+  const manifest = await (await fetch(`${base}/manifest.webmanifest`)).json();
+  const page = await (await fetch(base)).text();
+  const icons = [...manifest.icons.map((i) => [i.src, parseInt(i.sizes, 10)]), [page.match(/apple-touch-icon" href="([^"]+)/)[1], 180]];
+  for (const [src, size] of icons) {
+    const res = await fetch(base + src);
+    assert.equal(res.status, 200, src);
+    const png = Buffer.from(await res.arrayBuffer());
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size], src);
+    assert.ok(png.length > 1500, `${src} looks blank`); // a plain 192px square is about 500 bytes
+  }
+});

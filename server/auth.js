@@ -52,7 +52,7 @@ export const loginPage = (message = '') => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Log in · Hardwood</title><meta name="theme-color" content="#14171c">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/icon-192.png"><script src="/theme.js"></script><link rel="stylesheet" href="/style.css"></head>
+<link rel="apple-touch-icon" href="/icons/app-180.png"><script src="/theme.js"></script><link rel="stylesheet" href="/style.css"></head>
 <body><main class="login"><form class="panel" method="post" action="/login">
 <img src="/icons/icon.svg" alt="" width="56" height="56"><h1>Hardwood</h1>
 <label for="password">Password</label>
