@@ -20,8 +20,8 @@ Change the port with `PORT=8080 npm start`.
 When the `APP_PASSWORD` variable is set, the app asks for that password (sessions last 180 days per device). Without it,
 access is open. Changing the password logs out every device.
 
-On Render (Web Service, Free instance): build `npm install`, start `npm run lan`, variable `APP_PASSWORD`.
-On Render, the server refuses to start without that variable. Never put the password in the repository.
+On Render (Web Service, Free instance): build `npm install`, start `npm run lan`, optional variable `APP_PASSWORD`.
+Without it, anyone who has the address can open the app. Never put the password in the repository.
 
 ## Layout
 

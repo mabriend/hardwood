@@ -94,12 +94,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 3000;
   const host = process.env.HOST || '127.0.0.1'; // local only by default; HOST=0.0.0.0 opens it to the network
   const password = process.env.APP_PASSWORD;
-  if (process.env.RENDER && !password) { // hosted on the internet: never without a password
-    console.error('Missing APP_PASSWORD variable: add it in the Render settings (Environment).');
-    process.exit(1);
-  }
   createServer(createAuth(password)).listen(port, host, () => {
     console.log(`Hardwood → http://localhost:${port}`);
+    console.log(password ? 'Password protection: on' : 'Password protection: off (set APP_PASSWORD to enable it)');
     if (host === '0.0.0.0') {
       for (const i of Object.values(networkInterfaces()).flat()) {
         if (i.family === 'IPv4' && !i.internal) console.log(`Local network → http://${i.address}:${port}`);
