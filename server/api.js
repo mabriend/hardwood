@@ -17,7 +17,7 @@ const bad = (msg) => new UpstreamError(msg, 400);
 function param(q, name, re, fallback) {
   const v = q.get(name);
   if (v === null || v === '') return fallback;
-  if (!re.test(v)) throw bad(`Paramètre « ${name} » invalide`);
+  if (!re.test(v)) throw bad(`Invalid parameter "${name}"`);
   return v;
 }
 const season = (q) => param(q, 'season', /^(19|20)\d\d$/);
@@ -31,9 +31,9 @@ const scoresTtl = (v) => {
 };
 
 const playersOf = (opts) => cached(urls.players(opts), 10 * MIN, t.players);
-/** Une source secondaire en panne ne doit pas faire tomber toute la page. */
+/** A failing secondary source must not take the whole page down. */
 const optional = (promise, fallback) => promise.catch((err) => {
-  console.error('[api] source secondaire indisponible :', err.message);
+  console.error('[api] secondary source unavailable:', err.message);
   return fallback;
 });
 
@@ -44,7 +44,7 @@ const routes = [
   [/^standings$/, (q) => cached(urls.standings(season(q)), 5 * MIN, t.standings)],
   [/^players$/, (q) => {
     const sort = param(q, 'sort', /^\w+$/, 'avgPoints');
-    if (!Object.hasOwn(SORTS, sort)) throw bad('Tri inconnu');
+    if (!Object.hasOwn(SORTS, sort)) throw bad('Unknown sort');
     return playersOf({
       sort: `${SORTS[sort]}.${sort}`,
       dir: param(q, 'dir', /^(asc|desc)$/, 'desc'),
@@ -90,5 +90,5 @@ export async function handleApi(path, query) {
     const m = path.match(re);
     if (m) return fn(query, ...m.slice(1));
   }
-  throw new UpstreamError('Route inconnue', 404);
+  throw new UpstreamError('Unknown route', 404);
 }

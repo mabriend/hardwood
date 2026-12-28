@@ -1,9 +1,9 @@
 {
-  "name": "parquet-nba",
+  "name": "hardwood-nba",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Scores, classements et statistiques NBA — application web responsive",
+  "description": "NBA scores, standings and stats: a responsive web app",
   "engines": { "node": ">=18" },
   "scripts": {
     "start": "node server/index.js",

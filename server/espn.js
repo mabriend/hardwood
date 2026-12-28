@@ -1,4 +1,4 @@
-// Accès aux données publiques d'ESPN, avec cache mémoire.
+// Access to ESPN's public data, with an in-memory cache.
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 const STANDINGS = 'https://site.api.espn.com/apis/v2/sports/basketball/nba/standings';
 const COMMON = 'https://site.web.api.espn.com/apis/common/v3';
@@ -31,13 +31,13 @@ export class UpstreamError extends Error {
 }
 
 const MAX_ENTRIES = 400;
-const STALE_MS = 6 * 60 * 60 * 1000; // une donnée périmée vaut mieux qu'une erreur
+const STALE_MS = 6 * 60 * 60 * 1000; // stale data beats an error
 const cache = new Map();
 const pending = new Map();
 
 /**
- * Récupère `url`, applique `transform`, et met en cache le résultat transformé.
- * `ttl` est en secondes, ou une fonction du résultat (match en cours ou terminé).
+ * Fetches `url`, applies `transform` and caches the transformed result.
+ * `ttl` is in seconds, or a function of the result (live or finished game).
  */
 export async function cached(url, ttl, transform = (x) => x) {
   const hit = cache.get(url);
@@ -49,7 +49,7 @@ export async function cached(url, ttl, transform = (x) => x) {
       const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
       if (!res.ok) {
         const missing = res.status === 404 || res.status === 400;
-        throw new UpstreamError(`Source de données : HTTP ${res.status}`, missing ? 404 : 502);
+        throw new UpstreamError(`Data source: HTTP ${res.status}`, missing ? 404 : 502);
       }
       const value = transform(await res.json());
       const seconds = typeof ttl === 'function' ? ttl(value) : ttl;
@@ -61,7 +61,7 @@ export async function cached(url, ttl, transform = (x) => x) {
       if (hit && err.status !== 404 && hit.expires + STALE_MS > Date.now()) return hit.value;
       if (err instanceof UpstreamError) throw err;
       console.error(`[espn] ${url}`, err);
-      throw new UpstreamError('Source de données injoignable');
+      throw new UpstreamError('Data source unreachable');
     } finally {
       pending.delete(url);
     }

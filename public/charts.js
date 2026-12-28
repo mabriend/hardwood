@@ -1,4 +1,4 @@
-// Graphiques SVG dessinés à la largeur réelle du conteneur, pour garder des textes lisibles sur mobile.
+// SVG charts drawn at the actual container width, so text stays readable on mobile.
 import { html, quarter, n1, dayShort } from './lib.js';
 
 function tooltip(el) {
@@ -17,7 +17,7 @@ function tooltip(el) {
   };
 }
 
-/** Redessine à chaque changement de largeur ; renvoie une fonction de nettoyage. */
+/** Redraws whenever the width changes; returns a cleanup function. */
 function responsive(el, draw) {
   let width = 0;
   const ro = new ResizeObserver(() => {
@@ -27,7 +27,7 @@ function responsive(el, draw) {
   return () => ro.disconnect();
 }
 
-/** Survol, toucher et flèches du clavier partagent la même sélection d'index. */
+/** Hover, touch and arrow keys share the same index selection. */
 function interact(el, svg, count, indexAt, select, clear) {
   let cur = -1;
   const go = (i) => { cur = Math.max(0, Math.min(count - 1, i)); select(cur); };
@@ -51,7 +51,7 @@ const elapsed = (q, clock) => {
 
 export function winProbChart(el, g) {
   const pts = g.winProb.map(([i, p]) => ({ play: g.plays[i], p, t: elapsed(g.plays[i].q, g.plays[i].clock) }))
-    .sort((a, b) => a.t - b.t); // ESPN livre parfois des actions dans le désordre
+    .sort((a, b) => a.t - b.t); // ESPN sometimes delivers plays out of order
   const lastQ = Math.max(4, ...pts.map((d) => d.play.q || 0));
   const total = 2880 + (lastQ - 4) * 300;
   return responsive(el, (W) => {
@@ -59,10 +59,10 @@ export function winProbChart(el, g) {
     const x = (t) => L + (t / total) * (W - L - R);
     const y = (p) => T + (1 - p) * (H - T - B);
     const starts = Array.from({ length: lastQ }, (_, i) => (i < 4 ? i * 720 : 2880 + (i - 4) * 300));
-    el.innerHTML = html`<svg width="${W}" height="${H}" tabindex="0" role="img" aria-label="Probabilité de victoire de ${g.home.name} au fil du match">
+    el.innerHTML = html`<svg width="${W}" height="${H}" tabindex="0" role="img" aria-label="${g.home.name} win probability throughout the game">
       ${[1, 0.5, 0].map((p) => html`<line class="${p === 0.5 ? 'mid' : 'grid'}" x1="${L}" x2="${W - R}" y1="${y(p)}" y2="${y(p)}"/>`)}
-      <text x="0" y="${y(1) + 10}">${g.home.abbr}</text><text x="0" y="${y(0.5) + 4}">50 %</text><text x="0" y="${y(0)}">${g.away.abbr}</text>
-      ${starts.map((s, i) => html`${i > 0 && html`<line class="grid" x1="${x(s)}" x2="${x(s)}" y1="${T}" y2="${H - B}"/>`}<text x="${x(s) + 4}" y="${H - 6}">${i < 4 ? quarter(i + 1) : `P${i - 3}`}</text>`)}
+      <text x="0" y="${y(1) + 10}">${g.home.abbr}</text><text x="0" y="${y(0.5) + 4}">50%</text><text x="0" y="${y(0)}">${g.away.abbr}</text>
+      ${starts.map((s, i) => html`${i > 0 && html`<line class="grid" x1="${x(s)}" x2="${x(s)}" y1="${T}" y2="${H - B}"/>`}<text x="${x(s) + 4}" y="${H - 6}">${quarter(i + 1)}</text>`)}
       <polyline class="line" points="${pts.map((d) => `${x(d.t).toFixed(1)},${y(d.p).toFixed(1)}`).join(' ')}"/>
       <g class="cross" visibility="hidden"><line y1="${T}" y2="${H - B}"/><circle r="5"/></g></svg>`;
     const svg = el.querySelector('svg'), cross = el.querySelector('.cross'), tip = tooltip(el);
@@ -76,12 +76,12 @@ export function winProbChart(el, g) {
       cross.setAttribute('visibility', 'visible');
       cross.setAttribute('transform', `translate(${x(d.t)},0)`);
       cross.querySelector('circle').setAttribute('cy', y(d.p));
-      tip.show(html`<b>${fav.abbr} ${Math.round(Math.max(d.p, 1 - d.p) * 100)} %</b><br>${quarter(d.play.q)} · ${d.play.clock}<br>${g.away.abbr} ${d.play.a} – ${d.play.h} ${g.home.abbr}`, x(d.t));
+      tip.show(html`<b>${fav.abbr} ${Math.round(Math.max(d.p, 1 - d.p) * 100)}%</b><br>${quarter(d.play.q)} · ${d.play.clock}<br>${g.away.abbr} ${d.play.a} – ${d.play.h} ${g.home.abbr}`, x(d.t));
     }, () => { cross.setAttribute('visibility', 'hidden'); tip.hide(); });
   });
 }
 
-/** Barres match par match, du plus ancien au plus récent. */
+/** Game-by-game bars, oldest to most recent. */
 export function gameBars(el, games, label) {
   const avg = games.reduce((s, g) => s + g.value, 0) / games.length;
   const top = Math.max(5, ...games.map((g) => g.value));
@@ -96,7 +96,7 @@ export function gameBars(el, games, label) {
       const x0 = L + slot * i + (slot - w) / 2, h = y(0) - y(v), r = Math.min(4, h);
       return `M${x0},${y(0)}v${-(h - r)}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}v${h - r}z`;
     };
-    el.innerHTML = html`<svg width="${W}" height="${H}" tabindex="0" role="img" aria-label="${label} sur les ${games.length} derniers matchs, moyenne ${n1(avg)}">
+    el.innerHTML = html`<svg width="${W}" height="${H}" tabindex="0" role="img" aria-label="${label} over the last ${games.length} games, average ${n1(avg)}">
       ${ticks.map((t) => html`<line class="grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="0" y="${y(t) + 4}">${t}</text>`)}
       ${games.map((g, i) => html`<path class="bar" d="${bar(g.value, i)}"/>${slot > 30 && html`<text class="mid-label" x="${L + slot * (i + 0.5)}" y="${H - 6}">${g.opp.abbr}</text>`}`)}
       <line class="avg" x1="${L}" x2="${W - R}" y1="${y(avg)}" y2="${y(avg)}"/></svg>`;
@@ -105,7 +105,7 @@ export function gameBars(el, games, label) {
     interact(el, svg, games.length, (px) => Math.floor((px - L) / slot), (i) => {
       bars.forEach((b, k) => b.classList.toggle('dim', k !== i));
       const g = games[i];
-      tip.show(html`<b>${g.value} ${label.toLowerCase()}</b><br>${g.home ? 'vs' : 'à'} ${g.opp.abbr} · ${dayShort(g.date)}<br>${g.result === 'W' ? 'Victoire' : 'Défaite'} ${g.us}–${g.them}`, L + slot * (i + 0.5));
+      tip.show(html`<b>${g.value} ${label.toLowerCase()}</b><br>${g.home ? 'vs' : '@'} ${g.opp.abbr} · ${dayShort(g.date)}<br>${g.result === 'W' ? 'Win' : 'Loss'} ${g.us}–${g.them}`, L + slot * (i + 0.5));
     }, clear);
   });
 }

@@ -7,18 +7,18 @@ import { teams, team } from './views/teams.js';
 import player from './views/player.js';
 import news from './views/news.js';
 
-const ROUTES = { scores, match: game, classement: standings, stats, equipes: teams, equipe: team, joueur: player, actus: news };
+const ROUTES = { scores, game, standings, stats, teams, team, player, news };
 const main = document.getElementById('main');
 let run = 0, timer, cleanup, lastBody = '', lastPath = '';
 
 function parse() {
   const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
   const [name, ...args] = path.split('/').filter(Boolean);
-  const known = Object.hasOwn(ROUTES, name || '') && (!['match', 'equipe', 'joueur'].includes(name) || /^\d+$/.test(args[0]));
+  const known = Object.hasOwn(ROUTES, name || '') && (!['game', 'team', 'player'].includes(name) || /^\d+$/.test(args[0]));
   return known ? { name, args, params: new URLSearchParams(query), path } : { name: 'scores', args: [], params: new URLSearchParams(), path: 'scores' };
 }
 
-/** Remplace le contenu en conservant défilement des tableaux et focus lors d'une actualisation. */
+/** Replaces the content, keeping table scroll positions and focus on refresh. */
 function paint(body, keep) {
   const scrolls = keep ? [...main.querySelectorAll('.scroll[id]')].map((e) => [e.id, e.scrollLeft, e.scrollTop]) : [];
   const active = keep && main.contains(document.activeElement) ? document.activeElement : null;
@@ -39,7 +39,7 @@ async function show(refresh = false) {
   }
   try {
     const v = await ROUTES[r.name](r.args, r.params);
-    if (id !== run) return; // une navigation plus récente a pris le relais
+    if (id !== run) return; // a newer navigation took over
     const body = String(v.body);
     if (!refresh || body !== lastBody) {
       cleanup?.();
@@ -48,16 +48,16 @@ async function show(refresh = false) {
       lastBody = body;
     }
     lastPath = r.path;
-    document.title = `${v.title} · Parquet`;
+    document.title = `${v.title} · Hardwood`;
     const nav = v.nav || r.name;
     document.querySelectorAll('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     if (v.refresh) timer = setTimeout(tick, v.refresh * 1000);
   } catch (err) {
     if (id !== run) return;
     console.error(err);
-    if (refresh) { timer = setTimeout(tick, 30000); return; } // on garde l'affichage et on réessaie
+    if (refresh) { timer = setTimeout(tick, 30000); return; } // keep the current view and try again
     cleanup?.(); cleanup = undefined; lastBody = ''; lastPath = '';
-    main.innerHTML = html`<div class="empty"><p>${err.status === 404 ? 'Cette page est introuvable.' : err.message}</p><button class="btn" id="retry">Réessayer</button></div>`;
+    main.innerHTML = html`<div class="empty"><p>${err.status === 404 ? 'Page not found.' : err.message}</p><button class="btn" id="retry">Try again</button></div>`;
     document.getElementById('retry').addEventListener('click', () => show());
   } finally {
     if (id === run) main.removeAttribute('aria-busy');
@@ -68,7 +68,7 @@ function tick() { if (document.hidden) missed = true; else show(true); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && missed) { missed = false; show(true); } });
 window.addEventListener('hashchange', () => { missed = false; dialog.close(); show(); });
 
-// Photo ou logo manquant : on retire l'image, les initiales restent visibles dessous.
+// Missing photo or logo: remove the image, the initials underneath stay visible.
 document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
 
 document.querySelector('.skip').addEventListener('click', (e) => { e.preventDefault(); main.focus(); });
@@ -90,10 +90,10 @@ document.getElementById('toggle-theme').addEventListener('click', () => {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   root.dataset.theme = dark ? 'light' : 'dark';
-  try { localStorage.setItem('theme', root.dataset.theme); } catch { /* stockage indisponible */ }
+  try { localStorage.setItem('theme', root.dataset.theme); } catch { /* storage unavailable */ }
 });
 
-// --- Recherche ---
+// --- Search ---
 const dialog = document.getElementById('search'), input = document.getElementById('q'), results = document.getElementById('results');
 const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 let searchTimer, searchRun = 0;
@@ -101,7 +101,7 @@ document.getElementById('open-search').addEventListener('click', () => { input.v
 dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.closest('#results a')) dialog.close(); });
 dialog.querySelector('form').addEventListener('submit', (e) => {
   if (e.submitter && e.submitter !== document.activeElement && document.activeElement === input) {
-    e.preventDefault(); // Entrée dans le champ : ouvrir le premier résultat
+    e.preventDefault(); // Enter in the field opens the first result
     results.querySelector('a')?.click();
   }
 });
@@ -115,14 +115,14 @@ input.addEventListener('input', () => {
       if (id !== searchRun) return;
       const found = st.rows.filter((r) => plain(r.team.name).includes(q)).slice(0, 5);
       results.innerHTML = found.length + players.length
-        ? html`<ul class="plain">${found.map((r) => html`<li><a href="#/equipe/${r.team.id}">${logo(r.team.abbr, 36)}<span>${r.team.name}<small>Équipe</small></span></a></li>`)}${players.map((p) =>
-          html`<li><a href="#/joueur/${p.id}">${face(p, 36)}<span>${p.name}<small>${p.team?.name || 'Sans équipe'}</small></span></a></li>`)}</ul>`
-        : html`<p class="muted">Aucun résultat.</p>`;
+        ? html`<ul class="plain">${found.map((r) => html`<li><a href="#/team/${r.team.id}">${logo(r.team.abbr, 36)}<span>${r.team.name}<small>Team</small></span></a></li>`)}${players.map((p) =>
+          html`<li><a href="#/player/${p.id}">${face(p, 36)}<span>${p.name}<small>${p.team?.name || 'No team'}</small></span></a></li>`)}</ul>`
+        : html`<p class="muted">No results.</p>`;
     } catch (err) {
       if (id === searchRun) results.innerHTML = html`<p class="muted">${err.message}</p>`;
     }
   }, 250);
 });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('Service worker indisponible', e));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('Service worker unavailable', e));
 show();

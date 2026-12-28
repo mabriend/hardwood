@@ -1,6 +1,6 @@
-// Interface disponible hors ligne ; les données ne sont jamais servies depuis ce cache,
-// pour ne pas présenter un ancien score comme actuel.
-const CACHE = 'parquet-v2';
+// The interface works offline; data is never served from this cache,
+// so that an old score is never shown as current.
+const CACHE = 'hardwood-v1';
 const SHELL = ['/', '/style.css', '/theme.js', '/app.js', '/lib.js', '/charts.js', '/views/scores.js', '/views/game.js', '/views/standings.js',
   '/views/stats.js', '/views/teams.js', '/views/player.js', '/views/news.js', '/fonts/archivo.woff2', '/icons/icon.svg', '/manifest.webmanifest'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));

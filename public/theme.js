@@ -1,5 +1,5 @@
-// Chargé avant le rendu pour éviter un flash du mauvais thème.
+// Loaded before first paint to avoid flashing the wrong theme.
 try {
   const t = localStorage.getItem('theme');
   if (t) document.documentElement.dataset.theme = t;
-} catch { /* stockage indisponible */ }
+} catch { /* storage unavailable */ }

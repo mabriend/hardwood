@@ -38,14 +38,14 @@ const json = (req, res, status, data) =>
 
 async function serveStatic(req, res, pathname) {
   let file = path.join(ROOT, pathname === '/' ? 'index.html' : pathname);
-  if (!file.startsWith(ROOT + path.sep)) return send(req, res, 403, 'text/plain', 'Interdit');
+  if (!file.startsWith(ROOT + path.sep)) return send(req, res, 403, 'text/plain', 'Forbidden');
   try {
     const ext = path.extname(file);
     const extra = ext === '.woff2' ? { 'Cache-Control': 'public, max-age=31536000, immutable' } : {};
     return await send(req, res, 200, MIME[ext] || 'application/octet-stream', await readFile(file), extra);
   } catch (err) {
     if (err.code !== 'ENOENT' && err.code !== 'EISDIR') throw err;
-    return send(req, res, 404, 'text/plain; charset=utf-8', 'Introuvable');
+    return send(req, res, 404, 'text/plain; charset=utf-8', 'Not found');
   }
 }
 
@@ -57,7 +57,7 @@ async function handleLogin(req, res, auth) {
   const form = await readForm(req);
   const result = auth.login(form?.get('password') || '');
   if (result === 'ok') return redirect(res, { 'Set-Cookie': auth.cookie(req) });
-  const [status, message] = result === 'locked' ? [429, 'Trop de tentatives. Réessayez dans 15 minutes.'] : [401, 'Mot de passe incorrect.'];
+  const [status, message] = result === 'locked' ? [429, 'Too many attempts. Try again in 15 minutes.'] : [401, 'Incorrect password.'];
   return send(req, res, status, HTML, loginPage(message), { 'Cache-Control': 'no-store' });
 }
 
@@ -69,12 +69,12 @@ export const createServer = (auth = null) => http.createServer(async (req, res) 
       pathname = decodeURIComponent(url.pathname);
       if (pathname.includes('\0')) throw new Error();
     } catch {
-      return await send(req, res, 400, 'text/plain', 'URL invalide');
+      return await send(req, res, 400, 'text/plain', 'Invalid URL');
     }
     if (auth && pathname === '/login') return await handleLogin(req, res, auth);
-    if (req.method !== 'GET' && req.method !== 'HEAD') return await send(req, res, 405, 'text/plain', 'GET uniquement');
+    if (req.method !== 'GET' && req.method !== 'HEAD') return await send(req, res, 405, 'text/plain', 'GET only');
     if (auth && !auth.isPublic(pathname) && !auth.allowed(req)) {
-      if (pathname.startsWith('/api/')) return await json(req, res, 401, { error: 'Session expirée' });
+      if (pathname.startsWith('/api/')) return await json(req, res, 401, { error: 'Session expired' });
       return await send(req, res, 401, HTML, loginPage(), { 'Cache-Control': 'no-store' });
     }
     if (!pathname.startsWith('/api/')) return await serveStatic(req, res, pathname);
@@ -86,23 +86,23 @@ export const createServer = (auth = null) => http.createServer(async (req, res) 
     }
   } catch (err) {
     console.error(err);
-    if (!res.headersSent) json(req, res, 500, { error: 'Erreur interne' });
+    if (!res.headersSent) json(req, res, 500, { error: 'Internal error' });
   }
 });
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 3000;
-  const host = process.env.HOST || '127.0.0.1'; // local par défaut ; HOST=0.0.0.0 pour ouvrir au réseau
+  const host = process.env.HOST || '127.0.0.1'; // local only by default; HOST=0.0.0.0 opens it to the network
   const password = process.env.APP_PASSWORD;
-  if (process.env.RENDER && !password) { // hébergé sur internet : jamais sans mot de passe
-    console.error('Variable APP_PASSWORD manquante : ajoutez-la dans les réglages Render (Environment).');
+  if (process.env.RENDER && !password) { // hosted on the internet: never without a password
+    console.error('Missing APP_PASSWORD variable: add it in the Render settings (Environment).');
     process.exit(1);
   }
   createServer(createAuth(password)).listen(port, host, () => {
-    console.log(`Parquet → http://localhost:${port}`);
+    console.log(`Hardwood → http://localhost:${port}`);
     if (host === '0.0.0.0') {
       for (const i of Object.values(networkInterfaces()).flat()) {
-        if (i.family === 'IPv4' && !i.internal) console.log(`Réseau local → http://${i.address}:${port}`);
+        if (i.family === 'IPv4' && !i.internal) console.log(`Local network → http://${i.address}:${port}`);
       }
     }
   });

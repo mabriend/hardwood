@@ -1,4 +1,4 @@
-// Réduit les réponses d'ESPN (jusqu'à plusieurs Mo) à ce que l'interface affiche.
+// Trims ESPN responses (up to several MB) down to what the interface shows.
 const num = (v) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 
 const team = (t = {}) => ({
@@ -110,7 +110,7 @@ export function standings(j) {
   };
 }
 
-/** Associe les noms de colonnes (racine de la réponse) aux valeurs de chaque ligne. */
+/** Matches column names (at the response root) with the values of each row. */
 function flatStats(defs, categories, splitId) {
   const out = {};
   for (const c of categories || []) {
@@ -225,7 +225,7 @@ export function game(j) {
     home: side('home'),
     away: side('away'),
     plays,
-    // Probabilité de victoire du club à domicile, rattachée à l'index de l'action.
+    // Home team win probability, keyed by play index.
     winProb: (j.winprobability || []).filter((w) => at.has(w.playId)).map((w) => [at.get(w.playId), w.homeWinPercentage]),
     series: (j.seasonseries?.[0]?.events || []).map((e) => ({
       id: e.id,
@@ -243,8 +243,8 @@ export function roster(j) {
     players: (j.athletes || []).map((a) => ({
       ...playerRef(a),
       age: a.age ?? null,
-      height: a.height ?? null, // pouces
-      weight: a.weight ?? null, // livres
+      height: a.height ?? null, // inches
+      weight: a.weight ?? null, // pounds
       exp: a.experience?.years ?? null,
       college: a.college?.name ?? null,
       country: a.birthPlace?.country ?? null,
@@ -267,7 +267,7 @@ export function schedule(j) {
 export function injuries(j) {
   return (j.injuries || []).map((t) => ({
     team: { id: t.id, name: t.displayName, abbr: t.injuries?.[0]?.athlete?.team?.abbreviation },
-    // Le lien « playercard » est la seule source de l'identifiant du joueur ici.
+    // The "playercard" link is the only source of the player id here.
     list: (t.injuries || []).map((i) => {
       const row = injury(i);
       row.player.id ??= i.athlete?.links?.map((l) => l.href?.match(/\/id\/(\d+)/)?.[1]).find(Boolean);

@@ -1,37 +1,37 @@
-# Parquet
+# Hardwood
 
-Scores en direct, classements et statistiques NBA, pour mobile, tablette et ordinateur.
+Live NBA scores, standings and stats, for phone, tablet and desktop.
 
-## Lancer
+## Run it
 
-Node.js 18 ou plus récent ; aucune dépendance à installer.
+Requires Node.js 18 or later; there are no dependencies to install.
 
 ```sh
-npm start        # http://localhost:3000, accessible depuis cette machine seulement
-npm run lan      # accessible aussi depuis un téléphone sur le même réseau (l'adresse s'affiche)
-npm run dev      # redémarre à chaque modification du serveur
+npm start        # http://localhost:3000, reachable from this machine only
+npm run lan      # also reachable from a phone on the same network (the address is printed)
+npm run dev      # restarts whenever the server code changes
 npm test
 ```
 
-Le port se change avec `PORT=8080 npm start`.
+Change the port with `PORT=8080 npm start`.
 
-## Mot de passe et hébergement
+## Password and hosting
 
-Avec la variable `APP_PASSWORD`, l'application demande ce mot de passe (session de 180 jours par appareil). Sans elle,
-l'accès est libre. Changer le mot de passe déconnecte tous les appareils.
+When the `APP_PASSWORD` variable is set, the app asks for that password (sessions last 180 days per device). Without it,
+access is open. Changing the password logs out every device.
 
-Sur Render (Web Service, instance Free) : build `npm install`, démarrage `npm run lan`, variable `APP_PASSWORD`.
-Sur Render, le serveur refuse de démarrer sans cette variable. Ne mettez jamais le mot de passe dans le dépôt.
+On Render (Web Service, Free instance): build `npm install`, start `npm run lan`, variable `APP_PASSWORD`.
+On Render, the server refuses to start without that variable. Never put the password in the repository.
 
-## Organisation
+## Layout
 
-- `server/` : serveur HTTP. `espn.js` (sources et cache), `transform.js` (allègement des réponses), `api.js` (routes), `auth.js` (mot de passe).
-- `public/` : interface en modules JavaScript natifs, sans étape de build. Une page par fichier dans `views/`.
+- `server/`: HTTP server. `espn.js` (sources and cache), `transform.js` (response trimming), `api.js` (routes), `auth.js` (password).
+- `public/`: interface in native JavaScript modules, no build step. One page per file in `views/`.
 
-## À savoir
+## Good to know
 
-- Les données viennent d'API publiques d'ESPN, **non documentées et sans garantie** : leur format peut changer, et leurs
-  conditions d'utilisation sont à vérifier avant toute mise en ligne publique. Tout l'accès est isolé dans `server/espn.js`
-  et `server/transform.js`.
-- Articles, commentaires d'action et détails de blessures sont fournis en anglais.
-- L'installation sur l'écran d'accueil et le mode hors ligne demandent HTTPS (ou localhost).
+- Data comes from public ESPN APIs that are **undocumented and come with no guarantee**: their format may change, and
+  their terms of use should be checked before any public release. All access is isolated in `server/espn.js` and
+  `server/transform.js`.
+- Dates are shown day first with a 24-hour clock (`en-GB` in `public/lib.js`).
+- Installing to the home screen and offline mode require HTTPS (or localhost).
