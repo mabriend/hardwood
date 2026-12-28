@@ -1,0 +1,14 @@
+{
+  "name": "parquet-nba",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Scores, classements et statistiques NBA — application web responsive",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server/index.js",
+    "lan": "HOST=0.0.0.0 node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test test/"
+  }
+}

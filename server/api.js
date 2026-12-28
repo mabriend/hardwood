@@ -1,0 +1,94 @@
+import { cached, urls, UpstreamError } from './espn.js';
+import * as t from './transform.js';
+
+const MIN = 60;
+const HOUR = 3600;
+
+export const SORTS = {
+  avgPoints: 'offensive', avgRebounds: 'general', avgAssists: 'offensive', avgSteals: 'defensive', avgBlocks: 'defensive',
+  avgTurnovers: 'offensive', avgMinutes: 'general', gamesPlayed: 'general', fieldGoalPct: 'offensive',
+  threePointFieldGoalPct: 'offensive', freeThrowPct: 'offensive', avgThreePointFieldGoalsMade: 'offensive',
+  doubleDouble: 'general', tripleDouble: 'general',
+};
+const LEADERS = ['avgPoints', 'avgRebounds', 'avgAssists', 'avgSteals', 'avgBlocks', 'avgThreePointFieldGoalsMade',
+  'fieldGoalPct', 'threePointFieldGoalPct', 'freeThrowPct'];
+
+const bad = (msg) => new UpstreamError(msg, 400);
+function param(q, name, re, fallback) {
+  const v = q.get(name);
+  if (v === null || v === '') return fallback;
+  if (!re.test(v)) throw bad(`Paramètre « ${name} » invalide`);
+  return v;
+}
+const season = (q) => param(q, 'season', /^(19|20)\d\d$/);
+const type = (q) => param(q, 'type', /^[23]$/);
+
+const scoresTtl = (v) => {
+  if (v.games.some((g) => g.status.state === 'in')) return 10;
+  const next = v.games.filter((g) => g.status.state === 'pre').map((g) => Date.parse(g.date) - Date.now());
+  if (!next.length) return 5 * MIN;
+  return Math.min(...next) < 10 * MIN * 1000 ? 15 : 2 * MIN;
+};
+
+const playersOf = (opts) => cached(urls.players(opts), 10 * MIN, t.players);
+/** Une source secondaire en panne ne doit pas faire tomber toute la page. */
+const optional = (promise, fallback) => promise.catch((err) => {
+  console.error('[api] source secondaire indisponible :', err.message);
+  return fallback;
+});
+
+const routes = [
+  [/^scores$/, (q) => cached(urls.scoreboard(param(q, 'date', /^\d{8}$/)), scoresTtl, t.scoreboard)],
+  [/^game\/(\d+)$/, (q, id) => cached(urls.summary(id), (g) =>
+    g.status.state === 'in' ? 10 : g.status.state === 'post' ? 10 * MIN : 1 * MIN, t.game)],
+  [/^standings$/, (q) => cached(urls.standings(season(q)), 5 * MIN, t.standings)],
+  [/^players$/, (q) => {
+    const sort = param(q, 'sort', /^\w+$/, 'avgPoints');
+    if (!Object.hasOwn(SORTS, sort)) throw bad('Tri inconnu');
+    return playersOf({
+      sort: `${SORTS[sort]}.${sort}`,
+      dir: param(q, 'dir', /^(asc|desc)$/, 'desc'),
+      page: param(q, 'page', /^[1-9]\d{0,2}$/, '1'),
+      limit: 25, season: season(q), type: type(q),
+    });
+  }],
+  [/^leaders$/, async (q) => {
+    const opts = { dir: 'desc', page: 1, limit: 5, season: season(q), type: type(q) };
+    return Promise.all(LEADERS.map(async (stat) => {
+      const r = await playersOf({ ...opts, sort: `${SORTS[stat]}.${stat}` });
+      return { stat, rows: r.rows.map((x) => ({ player: x.player, team: x.team, value: x.stats[stat] })) };
+    }));
+  }],
+  [/^teamstats$/, (q) => cached(urls.teamStats(season(q), type(q)), 10 * MIN, t.teamStats)],
+  [/^team\/(\d{1,3})$/, async (q, id) => {
+    const [r, s, i] = await Promise.all([
+      cached(urls.roster(id), HOUR, t.roster),
+      optional(cached(urls.schedule(id), 5 * MIN, t.schedule), []),
+      optional(cached(urls.injuries(), 10 * MIN, t.injuries), []),
+    ]);
+    return { ...r, schedule: s, injuries: i.find((x) => x.team.id === id)?.list || [] };
+  }],
+  [/^player\/(\d+)$/, async (q, id) => {
+    const [a, s, l] = await Promise.all([
+      cached(urls.athlete(id), 10 * MIN, t.athlete),
+      optional(cached(urls.athleteStats(id), HOUR, t.athleteStats), { names: [], seasons: [], career: [] }),
+      optional(cached(urls.athleteLog(id), 10 * MIN, t.athleteLog), { names: [], games: [] }),
+    ]);
+    return { ...a, career: s, log: l };
+  }],
+  [/^injuries$/, () => cached(urls.injuries(), 10 * MIN, t.injuries)],
+  [/^news$/, () => cached(urls.news(), 5 * MIN, t.news)],
+  [/^search$/, (q) => {
+    const term = (q.get('q') || '').trim().slice(0, 50);
+    if (term.length < 2) return [];
+    return cached(urls.search(term), HOUR, t.search);
+  }],
+];
+
+export async function handleApi(path, query) {
+  for (const [re, fn] of routes) {
+    const m = path.match(re);
+    if (m) return fn(query, ...m.slice(1));
+  }
+  throw new UpstreamError('Route inconnue', 404);
+}
