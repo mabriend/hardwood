@@ -105,7 +105,10 @@ export function standings(j) {
   }
   return {
     season: j.children?.[0]?.children?.[0]?.standings?.season ?? j.season?.year,
-    seasons: (j.seasons || []).map((s) => ({ year: s.year, label: s.displayName })),
+    seasons: (j.seasons || []).map((s) => {
+      const type = (id) => s.types?.find((x) => x.id === id);
+      return { year: s.year, label: s.displayName, playIn: type('5')?.startDate, playoffs: type('3')?.startDate, end: type('3')?.endDate };
+    }),
     rows,
   };
 }
@@ -360,4 +363,19 @@ export function mvpRace(j) {
   }).filter((x) => x.id && x.raw > 0 && x.raw < 1).sort((a, b) => b.raw - a.raw);
   const total = list.reduce((sum, x) => sum + x.raw, 0);
   return list.map((x) => ({ id: x.id, chance: x.raw / total, rank: list.findIndex((y) => y.raw === x.raw) + 1 }));
+}
+
+/** Play-in (type 5) and playoff (type 3) games of one month of the calendar. */
+export function postseason(j) {
+  return (j.events || []).filter((e) => e.season?.type === 3 || e.season?.type === 5).map((e) => {
+    const c = e.competitions[0];
+    const side = (homeAway) => {
+      const x = c.competitors.find((t) => t.homeAway === homeAway);
+      return { id: x.team.id, score: num(x.score), winner: !!x.winner };
+    };
+    return {
+      id: e.id, date: e.date, type: e.season.type, round: c.type?.abbreviation, note: c.notes?.[0]?.headline || '',
+      state: e.status.type.state, timeValid: c.timeValid !== false, home: side('home'), away: side('away'),
+    };
+  });
 }

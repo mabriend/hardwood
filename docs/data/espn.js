@@ -8,6 +8,7 @@ const NBA = `${COMMON}/sports/basketball/nba`;
 
 export const urls = {
   scoreboard: (date) => `${SITE}/scoreboard${date ? `?dates=${date}` : ''}`,
+  month: (yyyymm) => `${SITE}/scoreboard?dates=${yyyymm}&limit=300`,
   summary: (id) => `${SITE}/summary?event=${id}`,
   standings: (season) => `${STANDINGS}?level=3${season ? `&season=${season}` : ''}`,
   players: ({ sort, dir, page, limit, season, type }) =>

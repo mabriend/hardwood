@@ -139,5 +139,6 @@ export const link = (path, params) => {
   const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''));
   return `#/${path}${q.size || [...q].length ? `?${q}` : ''}`;
 };
+export const sectionTabs = (current, season) => seg('Section', [['standings', 'Standings'], ['bracket', 'Bracket']].map(([k, l]) => [link(k, { season }), l, k === current]));
 export const seasonSelect = (seasons, current) => html`<label class="field"><span>Season</span><select data-param="season">${seasons.map((s) =>
   html`<option value="${s.year}" ${Number(current) === s.year ? html`selected` : ''}>${s.label}</option>`)}</select></label>`;

@@ -1,4 +1,4 @@
-import { html, api, logo, favs, teamLink, seg, seasonSelect, link, n1, signed, winPct, dash, confName, empty } from '../lib.js';
+import { html, api, logo, favs, teamLink, seg, seasonSelect, sectionTabs, link, n1, signed, winPct, dash, confName, empty } from '../lib.js';
 
 const VIEWS = [['conference', 'Conference'], ['division', 'Division'], ['league', 'League']];
 
@@ -34,8 +34,8 @@ export default async function standings(_, params) {
   return {
     title: 'Standings',
     body: html`<div class="head"><h1>Standings</h1><div class="controls">
-        ${seg('Group by', VIEWS.map(([k, l]) => [link('standings', { view: k, season }), l, k === view]))}
-        ${seasonSelect(data.seasons, year)}</div></div>
+        ${sectionTabs('standings', season)}${seasonSelect(data.seasons, year)}
+        ${seg('Group by', VIEWS.map(([k, l]) => [link('standings', { view: k, season }), l, k === view]))}</div></div>
       ${data.rows.length ? html`<div class="${view === 'league' ? '' : 'tables'}">${groups.map(([t, r, sort]) =>
         table(t, [...r].sort(sort), view === 'conference' && (playIn ? [6, 10] : [8]), mine))}</div>` : empty('Standings are not available for this season.')}
       ${view === 'conference' && html`<p class="hint">${playIn ? 'Seeds 1–6 qualify for the playoffs, 7–10 for the play-in tournament.' : 'The top eight qualify for the playoffs.'}</p>`}`,

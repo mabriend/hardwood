@@ -1,5 +1,6 @@
 import { cached, urls, UpstreamError } from './espn.js';
 import * as t from './transform.js';
+import { buildBracket } from './bracket.js';
 
 const MIN = 60;
 const HOUR = 3600;
@@ -37,11 +38,31 @@ const optional = (promise, fallback) => promise.catch((err) => {
   return fallback;
 });
 
+const monthTtl = (games) => (games.some((g) => g.state === 'in') ? 30 : games.some((g) => g.state === 'pre') ? 5 * MIN : HOUR);
+
+async function bracket(q) {
+  const st = await cached(urls.standings(season(q)), 5 * MIN, t.standings);
+  const year = Number(season(q)) || st.season;
+  const info = st.seasons.find((s) => s.year === year) || {};
+  const from = Date.parse(info.playIn || info.playoffs), to = Date.parse(info.end);
+  const months = [];
+  if (from <= Date.now()) { // before that there is nothing to download, only a projection to show
+    for (let d = new Date(from); d <= to && months.length < 6; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
+      if (d - Date.now() < 31 * 24 * HOUR * 1000) months.push(`${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+    }
+  }
+  const games = (await Promise.all(months.map((m) => cached(urls.month(m), monthTtl, t.postseason)))).flat();
+  const built = buildBracket(st.rows, games, { playIn: year >= 2021 });
+  // A finished season without any game on record (before 2004) must not pass for a projection.
+  return { season: year, seasons: st.seasons, available: built.started || !(to < Date.now()), ...built };
+}
+
 const routes = [
   [/^scores$/, (q) => cached(urls.scoreboard(param(q, 'date', /^\d{8}$/)), scoresTtl, t.scoreboard)],
   [/^game\/(\d+)$/, (q, id) => cached(urls.summary(id), (g) =>
     g.status.state === 'in' ? 10 : g.status.state === 'post' ? 10 * MIN : 1 * MIN, t.game)],
   [/^standings$/, (q) => cached(urls.standings(season(q)), 5 * MIN, t.standings)],
+  [/^bracket$/, bracket],
   [/^players$/, (q) => {
     const sort = param(q, 'sort', /^\w+$/, 'avgPoints');
     if (!Object.hasOwn(SORTS, sort)) throw bad('Unknown sort');

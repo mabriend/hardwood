@@ -151,6 +151,37 @@ main > .seg { margin: 0 0 16px; }
 .ld-odds { display: grid; grid-template-columns: 1fr auto; align-items: baseline; font-size: 13px; color: var(--muted); } .ld-odds b { font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ld-odds > i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; } .ld-odds > i > i { display: block; height: 100%; background: var(--home); border-radius: 0 3px 3px 0; }
 
+/* Playoff bracket: conferences stacked on small screens, face to face on large ones */
+.bracket { display: grid; gap: 20px; margin-bottom: 20px; }
+.bk-conf h2, .bk-final h2 { justify-content: center; margin-bottom: 8px; }
+.bk-final { order: -1; text-align: center; } .bk-final ol { max-width: 200px; margin: auto; }
+.bk-rounds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bk-r { display: flex; flex-direction: column; }
+.bk-m { flex: 1; display: grid; align-content: center; padding: 5px 7px; position: relative; }
+.bk-box { display: grid; gap: 1px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; min-width: 0; position: relative; z-index: 1; }
+a.bk-box:hover { border-color: var(--muted); } .bk-box small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; } .bk-box .live { width: 7px; height: 7px; }
+.bk-t { display: flex; align-items: center; gap: 5px; height: 28px; font-weight: 650; font-size: 15px; min-width: 0; } .bk-t > span:not(.logo) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-t b { margin-left: auto; font-size: 18px; font-stretch: 80%; font-weight: 780; font-variant-numeric: tabular-nums; }
+.bk-s { width: 13px; flex: none; font-size: 12px; font-weight: 500; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.tbd, .out-t { color: var(--muted); font-weight: 500; } .tbd { font-size: 14px; } .out-t .logo { opacity: .5; }
+/* connecting lines */
+.r0 .bk-m::after, .r1 .bk-m::after { content: ''; position: absolute; right: 0; width: 7px; height: 50%; border-right: 1px solid var(--muted); }
+.r0 .bk-m:nth-child(odd)::after, .r1 .bk-m:nth-child(odd)::after { top: 50%; border-top: 1px solid var(--muted); }
+.r0 .bk-m:nth-child(even)::after, .r1 .bk-m:nth-child(even)::after { bottom: 50%; border-bottom: 1px solid var(--muted); }
+.r1 .bk-m::before, .r2 .bk-m::before { content: ''; position: absolute; left: 0; top: 50%; width: 7px; border-top: 1px solid var(--muted); }
+.champ { display: grid; justify-items: center; gap: 2px; margin-top: 12px; } .champ b { font-size: 20px; line-height: 1.2; }
+.bk-playin { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; } .panel .bk-box { background: var(--sunk); }
+@media (max-width: 600px) { /* room for a three-letter name and the wins */
+  .bk-m { padding: 5px 4px; } .bk-rounds .bk-m::before, .bk-rounds .bk-m::after { width: 4px; } .bk-rounds .bk-box { padding: 4px; }
+  .bk-rounds .bk-t { gap: 3px; font-size: 13px; } .bk-rounds .bk-s { width: 9px; } .bk-rounds .bk-t .logo, .bk-rounds .bk-t .logo img { width: 18px; height: 18px; } .bk-rounds .bk-t b { font-size: 16px; }
+}
+@media (min-width: 1000px) {
+  .bracket { grid-template-columns: 3fr minmax(170px, 1fr) 3fr; align-items: center; gap: 8px; } .bk-final { order: 0; }
+  .bk-m { padding: 8px; }
+  .east .bk-rounds { direction: rtl; } .east .bk-m { direction: ltr; }
+  .east .bk-m::after { right: auto !important; left: 0; border-right: 0 !important; border-left: 1px solid var(--muted); } .east .bk-m::before { left: auto !important; right: 0; }
+}
+
 /* Game */
 .match { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 24px 16px; margin-bottom: 16px; position: relative; overflow: hidden; }
 .match::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: linear-gradient(90deg, var(--a) 50%, var(--h) 50%); }

@@ -2,13 +2,14 @@ import { html, api, favs, spoiler, face, logo } from './lib.js';
 import scores from './views/scores.js';
 import game from './views/game.js';
 import standings from './views/standings.js';
+import bracket from './views/bracket.js';
 import stats from './views/stats.js';
 import { teams, team } from './views/teams.js';
 import player from './views/player.js';
 import mvp from './views/mvp.js';
 import news from './views/news.js';
 
-const ROUTES = { scores, game, standings, stats, mvp, teams, team, player, news };
+const ROUTES = { scores, game, standings, bracket, stats, mvp, teams, team, player, news };
 const main = document.getElementById('main');
 let run = 0, timer, cleanup, lastBody = '', lastPath = '';
 
@@ -130,6 +131,20 @@ input.addEventListener('input', () => {
     }
   }, 250);
 });
+
+// From the first day of the playoffs until the next season, the menu leads to the bracket instead of the standings.
+const table = document.querySelector('[data-nav=standings]');
+function setMenu(playoffs) {
+  const on = Date.parse(playoffs) <= Date.now();
+  table.href = on ? '#/bracket' : '#/standings';
+  table.querySelector('span').textContent = on ? 'Bracket' : 'Standings';
+}
+try { setMenu(localStorage.getItem('playoffs')); } catch { /* storage unavailable */ }
+api('standings').then(({ season, seasons }) => {
+  const start = seasons.find((s) => s.year === season)?.playoffs || '';
+  setMenu(start);
+  try { localStorage.setItem('playoffs', start); } catch { /* storage unavailable */ }
+}).catch(() => {}); // offline: keep the last known menu
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker unavailable', e));
 show();

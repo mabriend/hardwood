@@ -1,10 +1,12 @@
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { access, readdir, readFile } from 'node:fs/promises';
 import { createServer } from '../server/index.js';
 import { handleApi } from '../docs/data/api.js';
 import { cached } from '../docs/data/espn.js';
 import { gameKey, titleKey } from '../docs/data/highlights.js';
+import { buildBracket } from '../docs/data/bracket.js';
 import * as t from '../docs/data/transform.js';
 import { html, statusText, addDays, ord, height, spoiler, highlightsLink } from '../docs/lib.js';
 
@@ -92,6 +94,31 @@ test('videos: titles match games whatever the team order, other videos are ignor
   assert.equal(titleKey('Stephen Curry 🔥'), null);
 });
 
+const bracketRows = ['East', 'West'].flatMap((conf) => Array.from({ length: 15 }, (_, i) => ({ conf, seed: i + 1, team: { id: `${conf[0]}${i + 1}`, abbr: `${conf[0]}${i + 1}` } })));
+const seriesGames = (round, a, b, aWins, bWins, day) => [...Array(aWins).fill(a), ...Array(bWins).fill(b)].map((w, i) => ({
+  id: `${round}${a}${b}${i}`, date: `2027-0${day}-${10 + i}`, type: 3, round, state: 'post', home: { id: a, winner: w === a }, away: { id: b, winner: w === b } }));
+const names = (m) => m.teams.map((x) => x?.team?.abbr || x?.label || null);
+
+test('bracket: projection from the standings, seeds 7 and 8 left to the play-in', () => {
+  const b = buildBracket(bracketRows, [], { playIn: true });
+  assert.equal(b.started, false);
+  assert.deepEqual(b.west[0].map(names), [['W1', 'Play-in'], ['W4', 'W5'], ['W3', 'W6'], ['W2', 'Play-in']]);
+  assert.deepEqual(b.playIn.map((g) => [g.conf, g.title, ...names(g)]).slice(0, 2), [['West', '7th vs 8th', 'W7', 'W8'], ['West', '9th vs 10th', 'W9', 'W10']]);
+  assert.deepEqual(names(buildBracket(bracketRows, [], { playIn: false }).west[0][0]), ['W1', 'W8']);
+});
+
+test('bracket: winners move on, upsets stay in the right half, undecided opponents are ignored', () => {
+  const games = [...seriesGames('RD16', 'E1', 'E8', 1, 4, 4), ...seriesGames('RD16', 'E5', 'E4', 4, 2, 4), ...seriesGames('RD16', 'E2', 'E7', 3, 2, 4),
+    { id: 'n', date: '2027-04-30', type: 3, round: 'RD16', state: 'pre', home: { id: 'E7' }, away: { id: 'E2' } },
+    { id: 'x', date: '2027-05-09', type: 3, round: 'QTR', state: 'pre', home: { id: '-1' }, away: { id: 'E8' } }];
+  let b = buildBracket(bracketRows, games, { playIn: true });
+  assert.deepEqual(names(b.east[1][0]), ['E8', 'E5']);
+  assert.deepEqual(names(b.east[1][1]), [null, null]);
+  assert.deepEqual([b.east[0][3].teams.map((x) => x.wins), b.east[0][3].gameId, b.east[0][0].over], [[3, 2], 'n', true]);
+  b = buildBracket(bracketRows, [...games, ...seriesGames('QTR', 'E5', 'E8', 4, 0, 5)], { playIn: true });
+  assert.deepEqual([names(b.east[1][0]), names(b.east[2][0]), b.champion], [['E8', 'E5'], ['E5', null], null]);
+});
+
 test('data routes: invalid parameters and unknown routes are rejected', async () => {
   const status = (route, query) => handleApi(route, new URLSearchParams(query)).then(() => 200, (e) => e.status);
   assert.equal(await status('scores', 'date=../x'), 400);
@@ -99,8 +126,10 @@ test('data routes: invalid parameters and unknown routes are rejected', async ()
   assert.equal(await status('unknown'), 404);
 });
 
+// Reads the local server without fetch, which made about 1 run in 16 hang on exit with Node 18.
+const get = (u) => new Promise((ok, ko) => http.get(u, { agent: false }, (r) => { const c = []; r.on('data', (d) => c.push(d)); r.on('end', () => ok(new Response(Buffer.concat(c), { status: r.statusCode }))); }).on('error', ko));
 test('local server: only files inside docs are served', async () => {
-  const code = async (p) => (await fetch(base + p)).status;
+  const code = async (p) => (await get(base + p)).status;
   assert.equal(await code('/'), 200);
   assert.equal(await code('/nope.js'), 404);
   assert.equal(await code('/..%2fpackage.json'), 403);
@@ -122,11 +151,11 @@ test('every file is referenced relatively and cached offline (GitHub Pages serve
 });
 
 test('app icons: every referenced PNG exists, has the declared size and is not blank', async () => {
-  const manifest = await (await fetch(`${base}/manifest.webmanifest`)).json();
-  const page = await (await fetch(base)).text();
+  const manifest = await (await get(`${base}/manifest.webmanifest`)).json();
+  const page = await (await get(base)).text();
   const icons = [...manifest.icons.map((i) => [i.src, parseInt(i.sizes, 10)]), [page.match(/apple-touch-icon" href="([^"]+)/)[1], 180]];
   for (const [src, size] of icons) {
-    const res = await fetch(new URL(src, base));
+    const res = await get(new URL(src, base));
     assert.equal(res.status, 200, src);
     const png = Buffer.from(await res.arrayBuffer());
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size], src);
