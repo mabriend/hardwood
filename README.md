@@ -26,6 +26,8 @@ Change the port with `PORT=8080 npm start`.
 - `docs/`: the site, in native JavaScript modules with no build step.
   - `views/`: one file per page.
   - `data/`: `espn.js` (sources and cache), `transform.js` (response trimming), `api.js` (routes used by the pages).
+- `scripts/` and `.github/workflows/`: a scheduled job that lists the videos of the YouTube channel @TheGametimeHighlights
+  in `highlights.json`, on the `highlights` branch, so that games can play their recap in the app.
 - `server/`: static file server for local use only.
 
 ## Good to know

@@ -4,8 +4,9 @@ import { access, readdir, readFile } from 'node:fs/promises';
 import { createServer } from '../server/index.js';
 import { handleApi } from '../docs/data/api.js';
 import { cached } from '../docs/data/espn.js';
+import { gameKey, titleKey } from '../docs/data/highlights.js';
 import * as t from '../docs/data/transform.js';
-import { html, statusText, addDays, ord, height, spoiler } from '../docs/lib.js';
+import { html, statusText, addDays, ord, height, spoiler, highlightsLink } from '../docs/lib.js';
 
 const server = createServer();
 let base;
@@ -73,6 +74,22 @@ test('hidden scores: finished and live games only, revealed one by one', () => {
   assert.equal(spoiler.hidden(1, 'post'), true); // turning it back on hides everything again
   spoiler.toggle();
   assert.equal(statusText({ state: 'post', name: 'STATUS_FINAL', period: 6 }, '', true), 'Final');
+});
+
+test('highlights button: finished games with a known video only, never a link to another site', () => {
+  const g = { id: '7', date: '2026-12-28T01:30Z', status: { state: 'post' }, away: { name: 'Minnesota Timberwolves', short: 'Wolves' }, home: { name: 'Golden State Warriors', short: 'Warriors' } };
+  const videos = { [gameKey(g)]: 'abcdefghijk' };
+  assert.match(String(highlightsLink(g, videos)), /href="#\/game\/7\?watch=1"/);
+  assert.ok(!highlightsLink(g, {}));
+  assert.ok(!highlightsLink({ ...g, status: { state: 'in' } }, videos));
+});
+
+test('videos: titles match games whatever the team order, other videos are ignored', () => {
+  const game = { date: '2026-12-28T02:00Z', away: { name: 'Philadelphia 76ers' }, home: { name: 'LA Clippers' } };
+  assert.equal(titleKey('Los Angeles Clippers vs Philadelphia 76ers Full Game Highlights - December 27, 2026 | NBA Season'), gameKey(game));
+  assert.equal(titleKey('Philadelphia 76ers vs LA Clippers Full Game Highlights – December 27, 2026'), gameKey(game));
+  assert.notEqual(titleKey('Los Angeles Clippers vs Philadelphia 76ers Full Game Highlights - December 26, 2026'), gameKey(game));
+  assert.equal(titleKey('Stephen Curry 🔥'), null);
 });
 
 test('data routes: invalid parameters and unknown routes are rejected', async () => {

@@ -129,9 +129,18 @@ main > .seg { margin: 0 0 16px; }
 .game-wrap { position: relative; display: grid; }
 .reveal { border: 1px solid var(--line); background: var(--sunk); border-radius: 8px; font-weight: 600; font-size: 14px; height: 36px; padding: 0 12px; cursor: pointer; }
 .reveal:hover { border-color: var(--muted); }
-.game-wrap .reveal { position: absolute; top: 8px; right: 10px; }
-.hid .gc-status { min-height: 28px; padding-right: 90px; } .hid .gc-score { color: var(--muted); }
+.reveal { display: inline-flex; align-items: center; justify-content: center; gap: 6px; } .reveal svg { width: 13px; height: 13px; }
+.gc-actions { position: absolute; top: 8px; right: 10px; display: flex; gap: 6px; }
+.acts .gc-status { min-height: 28px; padding-right: 116px; } .acts.hid .gc-status { padding-right: 190px; } .acts .gc-status em { margin-left: 0; } .hid .gc-score { color: var(--muted); }
 .mt-mid .reveal { height: 44px; padding: 0 18px; justify-self: center; }
+
+/* Video highlights */
+.video { margin-bottom: 16px; border-radius: 10px; overflow: hidden; background: #14171c; aspect-ratio: 16/9; max-height: 70vh; width: 100%; }
+.video iframe { display: block; border: 0; width: 100%; height: 100%; }
+.poster { width: 100%; height: 100%; border: 0; background: none; color: #f2f3f1; cursor: pointer; display: grid; place-content: center; justify-items: center; gap: 14px; }
+.poster span { display: flex; align-items: center; gap: 22px; } .poster .on-light { display: none; } .poster .on-dark { display: block !important; }
+.poster i { width: 72px; height: 72px; border-radius: 50%; background: var(--maple); color: #14171c; display: grid; place-items: center; } .poster i svg { width: 32px; height: 32px; margin-left: 4px; }
+.poster:hover i { background: #efb871; } .poster:focus-visible { outline-offset: -4px; }
 
 /* MVP ladder */
 .ladder { display: grid; gap: 12px; }

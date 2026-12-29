@@ -1,8 +1,9 @@
-import { html, api, logo, favs, spoiler, revealBtn, statusText, dayLong, dayShort, weekday, ymdToDate, dateToYmd, addDays, usToday, empty } from '../lib.js';
+import { html, api, logo, favs, spoiler, revealBtn, highlightsLink, statusText, dayLong, dayShort, weekday, ymdToDate, dateToYmd, addDays, usToday, empty } from '../lib.js';
 
-export function gameCard(g, fav = false) {
+export function gameCard(g, fav, videos) {
   const { state } = g.status;
   const hide = spoiler.hidden(g.id, state);
+  const video = highlightsLink(g, videos);
   const row = (t) => {
     const top = t.leaders?.find((l) => l.stat === 'points');
     return html`<div class="gc-row ${state === 'post' && !hide && !t.winner ? 'lost' : ''}" style="--team:#${t.color || '888'}">
@@ -11,15 +12,15 @@ export function gameCard(g, fav = false) {
       <span class="gc-score">${state === 'pre' ? '' : hide ? '–' : t.score}</span></div>`;
   };
   // A US evening game often falls on the next day in Europe, so show the day.
-  return html`<div class="game-wrap ${hide ? 'hid' : ''}"><a class="game ${state}" href="#/game/${g.id}">
+  return html`<div class="game-wrap ${hide ? 'hid' : ''} ${hide || video ? 'acts' : ''}"><a class="game ${state}" href="#/game/${g.id}">
     <span class="gc-status">${state === 'in' && html`<i class="live"></i>`}${state === 'pre' && g.status.timeValid && html`<span>${dayShort(g.date)}</span>`}<b>${statusText(g.status, g.date, hide)}</b>${fav && html`<em>Following</em>`}</span>
     ${row(g.away)}${row(g.home)}
-    ${g.note && html`<small class="gc-note">${g.note}</small>`}</a>${hide && revealBtn(g.id, html`Reveal<span class="sr"> ${g.away.short} – ${g.home.short}</span>`)}</div>`;
+    ${g.note && html`<small class="gc-note">${g.note}</small>`}</a>${(hide || video) && html`<div class="gc-actions">${hide && revealBtn(g.id, html`Reveal<span class="sr"> ${g.away.short} – ${g.home.short}</span>`)}${video}</div>`}</div>`;
 }
 
 export default async function scores([date]) {
   if (date && !/^\d{8}$/.test(date)) date = undefined;
-  const data = await api(`scores${date ? `?date=${date}` : ''}`);
+  const [data, videos] = await Promise.all([api(`scores${date ? `?date=${date}` : ''}`), api('highlights')]);
   const day = date || data.date?.replaceAll('-', '') || usToday();
   const mine = favs.all();
   const isFav = (g) => mine.has(g.home.id) || mine.has(g.away.id);
@@ -43,7 +44,7 @@ export default async function scores([date]) {
         <a href="#/scores/${addDays(day, 1)}" aria-label="Next day" class="arrow">›</a>
       </nav>
       ${spoiler.on() && html`<p class="hint">Scores are hidden. Reveal them game by game, or tap the eye at the top to show them all.</p>`}
-      ${games.length ? html`<div class="games">${games.map((g) => gameCard(g, isFav(g)))}</div>` : empty('No games on this day. Try another date.')}
+      ${games.length ? html`<div class="games">${games.map((g) => gameCard(g, isFav(g), videos))}</div>` : empty('No games on this day. Try another date.')}
       <p class="hint">Games are listed by US date; times are in your own time zone.</p>`,
     refresh: live ? 15 : games.some((g) => g.status.state === 'pre') ? 60 : 0,
     mount(root) {

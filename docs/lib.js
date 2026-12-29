@@ -1,4 +1,5 @@
 import { handleApi } from './data/api.js';
+import { gameKey } from './data/highlights.js';
 
 // --- Templates: every inserted value is escaped, except another html`` fragment ---
 class Html { constructor(s) { this.s = s; } toString() { return this.s; } }
@@ -110,6 +111,25 @@ export const spoiler = {
   hidden: (id, state) => hideScores && state !== 'pre' && !revealed.has(String(id)),
 };
 export const revealBtn = (id, label) => html`<button class="reveal" data-reveal="${id}">${label}</button>`;
+
+// --- Video highlights: only games whose video can be played inside the app get a button ---
+const PLAY = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500l12 7.500-12 7.500z" fill="currentColor"/></svg>`;
+export const highlightsLink = (g, videos) => g.status.state === 'post' && videos[gameKey(g)]
+  && html`<a class="reveal" href="#/game/${g.id}?watch=1">${PLAY}Highlights<span class="sr"> ${g.away.short} – ${g.home.short}</span></a>`;
+// No thumbnail and nothing loaded from YouTube before the tap: the poster can never give the result away.
+export const videoPanel = (g, id) => html`<section class="video" id="video"><button class="poster" data-video="${id}">
+  <span>${logo(g.away.abbr, 64)}<i>${PLAY}</i>${logo(g.home.abbr, 64)}</span><b>Watch the highlights</b></button></section>`;
+export function playVideo(root, title) {
+  const poster = root.querySelector('[data-video]');
+  if (!poster) return;
+  const f = document.createElement('iframe');
+  f.title = title;
+  f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+  f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube refuses to play without a referrer
+  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(poster.dataset.video)}?autoplay=1&rel=0&playsinline=1`;
+  poster.replaceWith(f);
+}
 
 // --- Shared elements ---
 export const seg = (label, items) => html`<nav class="seg" aria-label="${label}">${items.map(([href, text, on]) =>

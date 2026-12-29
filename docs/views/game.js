@@ -1,4 +1,5 @@
-import { html, api, spoiler, revealBtn, logo, face, statusText, quarter, dateTime, dash, n0, playerLink, injStatus, injPart, seg, empty, dayNum } from '../lib.js';
+import { html, api, spoiler, revealBtn, videoPanel, playVideo, logo, face, statusText, quarter, dateTime, dash, n0, playerLink, injStatus, injPart, seg, empty, dayNum } from '../lib.js';
+import { gameKey } from '../data/highlights.js';
 import { winProbChart } from '../charts.js';
 
 const COMPARE = [
@@ -76,7 +77,8 @@ function plays(g, q, all) {
 }
 
 export default async function game([id], params) {
-  const g = await api(`game/${id}`);
+  const [g, videos] = await Promise.all([api(`game/${id}`), api('highlights')]);
+  const video = g.status.state === 'post' && videos[gameKey(g)];
   const pre = g.status.state === 'pre';
   const hide = spoiler.hidden(g.id, g.status.state);
   const tabs = [['summary', 'Summary']];
@@ -99,6 +101,7 @@ export default async function game([id], params) {
           <small>${[g.note, !pre && dateTime(g.date)].filter(Boolean).join(' · ')}</small></div>
         ${side(g.home)}
       </section>
+      ${video && view === 'summary' && videoPanel(g, video)}
       ${tabs.length > 1 && seg('Game sections', tabs.map(([k, l]) => [`#/game/${g.id}?view=${k}`, l, k === view]))}
       ${view === 'box' && html`${box(g.away)}${box(g.home)}<p class="hint">STL: steals · BLK: blocks · TO: turnovers · FG: field goals · FT: free throws · PF: personal fouls</p>`}
       ${view === 'plays' && plays(g, Number(params.get('q')), params.has('all'))}
@@ -114,6 +117,12 @@ export default async function game([id], params) {
         <div class="col">${!hide && compare(g, pre ? COMPARE_PRE : COMPARE)}</div></div>`}`,
     refresh: g.status.state === 'in' ? 15 : pre ? 60 : 0,
     mount(root) {
+      const play = () => playVideo(root, `${g.away.name} – ${g.home.name} highlights`);
+      root.querySelector('[data-video]')?.addEventListener('click', play);
+      if (params.has('watch')) {
+        play();
+        history.replaceState(null, '', `#/game/${g.id}`); // so that going back or refreshing does not restart it
+      }
       const el = root.querySelector('#prob');
       return el ? winProbChart(el, g) : undefined;
     },

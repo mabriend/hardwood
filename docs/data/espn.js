@@ -21,6 +21,7 @@ export const urls = {
   athleteStats: (id) => `${NBA}/athletes/${id}/stats`,
   athleteLog: (id) => `${NBA}/athletes/${id}/gamelog`,
   futures: (season) => `${CORE}/seasons/${season}/futures?limit=100`,
+  highlights: () => 'https://raw.githubusercontent.com/mabriend/hardwood/highlights/highlights.json',
   injuries: () => `${SITE}/injuries`,
   news: () => `${SITE}/news?limit=30`,
   search: (q) => `${COMMON}/search?query=${encodeURIComponent(q)}&limit=12&type=player&sport=basketball&league=nba`,

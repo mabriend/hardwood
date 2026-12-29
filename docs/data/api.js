@@ -71,6 +71,8 @@ const routes = [
     }));
     return { seasonLabel: top.seasonLabel, rows: rows.filter(Boolean) };
   }],
+  // Game key -> YouTube id. Without the list, the highlights buttons simply do not show.
+  [/^highlights$/, () => optional(cached(urls.highlights(), 5 * MIN), {})],
   [/^teamstats$/, (q) => cached(urls.teamStats(season(q), type(q)), 10 * MIN, t.teamStats)],
   [/^team\/(\d{1,3})$/, async (q, id) => {
     const [r, s, i] = await Promise.all([
