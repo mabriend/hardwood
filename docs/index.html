@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hardwood</title>
 <meta name="description" content="Live NBA scores, standings and stats">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://site.web.api.espn.com; img-src 'self' data: https://*.espncdn.com https://espnmedia-cdn.akamaized.net; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="theme-color" content="#14171c">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/app-180.png">
-<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/app-180.png">
+<link rel="preload" href="./fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://a.espncdn.com">
-<script src="/theme.js"></script>
-<link rel="stylesheet" href="/style.css">
-<script type="module" src="/app.js"></script>
+<script src="./theme.js"></script>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="#/scores"><img src="/icons/icon.svg" alt="" width="28" height="28">Hardwood</a>
+    <a class="brand" href="#/scores"><img src="./icons/icon.svg" alt="" width="28" height="28">Hardwood</a>
     <nav class="nav" aria-label="Main navigation">
       <a href="#/scores" data-nav="scores"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M7 10v4M17 10v4"/></svg><span>Scores</span></a>
       <a href="#/standings" data-nav="standings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-6h5v6M9 20V5h6v15M15 20v-9h5v9M3 20h18"/></svg><span>Standings</span></a>

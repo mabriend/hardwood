@@ -1,3 +1,5 @@
+import { handleApi } from './data/api.js';
+
 // --- Templates: every inserted value is escaped, except another html`` fragment ---
 class Html { constructor(s) { this.s = s; } toString() { return this.s; } }
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -10,16 +12,8 @@ const render = (v) => {
 export const html = (parts, ...vals) => new Html(parts.reduce((a, p, i) => a + render(vals[i - 1]) + p));
 
 export async function api(path) {
-  let res;
-  try {
-    res = await fetch(`/api/${path}`);
-  } catch {
-    throw new Error('Unable to connect. Check your network.');
-  }
-  const body = await res.json().catch(() => ({}));
-  if (res.status === 401) location.reload(); // session expired: the server will show the login page
-  if (!res.ok) throw Object.assign(new Error(body.error || `Error ${res.status}`), { status: res.status });
-  return body;
+  const [route, query] = path.split('?');
+  return handleApi(route, new URLSearchParams(query));
 }
 
 // --- Formats ---

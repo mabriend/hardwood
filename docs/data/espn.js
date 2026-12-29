@@ -1,6 +1,7 @@
-// Access to ESPN's public data, with an in-memory cache.
-const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
-const STANDINGS = 'https://site.api.espn.com/apis/v2/sports/basketball/nba/standings';
+// Access to ESPN's public data, straight from the browser, with an in-memory cache.
+// Browsers are only allowed on site.web.api.espn.com; site.api.espn.com refuses them (CORS).
+const SITE = 'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba';
+const STANDINGS = 'https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings';
 const COMMON = 'https://site.web.api.espn.com/apis/common/v3';
 const NBA = `${COMMON}/sports/basketball/nba`;
 
@@ -30,8 +31,8 @@ export class UpstreamError extends Error {
   }
 }
 
-const MAX_ENTRIES = 400;
-const STALE_MS = 6 * 60 * 60 * 1000; // stale data beats an error
+const MAX_ENTRIES = 60;
+const STALE_MS = 10 * 60 * 1000; // during a short outage, slightly stale data beats an error
 const cache = new Map();
 const pending = new Map();
 
@@ -61,7 +62,7 @@ export async function cached(url, ttl, transform = (x) => x) {
       if (hit && err.status !== 404 && hit.expires + STALE_MS > Date.now()) return hit.value;
       if (err instanceof UpstreamError) throw err;
       console.error(`[espn] ${url}`, err);
-      throw new UpstreamError('Data source unreachable');
+      throw new UpstreamError('Unable to connect. Check your network.');
     } finally {
       pending.delete(url);
     }

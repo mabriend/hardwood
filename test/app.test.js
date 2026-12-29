@@ -1,10 +1,11 @@
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { access, readdir, readFile } from 'node:fs/promises';
 import { createServer } from '../server/index.js';
-import { createAuth } from '../server/auth.js';
-import { cached } from '../server/espn.js';
-import * as t from '../server/transform.js';
-import { html, statusText, addDays, ord, height } from '../public/lib.js';
+import { handleApi } from '../docs/data/api.js';
+import { cached } from '../docs/data/espn.js';
+import * as t from '../docs/data/transform.js';
+import { html, statusText, addDays, ord, height } from '../docs/lib.js';
 
 const server = createServer();
 let base;
@@ -54,37 +55,33 @@ test('cache: concurrent requests merged, stale value served on failure', async (
   globalThis.fetch = realFetch;
 });
 
-test('server: invalid parameters, unknown routes and files outside public', async () => {
-  const code = async (p) => (await fetch(base + p)).status;
-  assert.equal(await code('/api/scores?date=../x'), 400);
-  assert.equal(await code('/api/players?sort=constructor'), 400);
-  assert.equal(await code('/api/unknown'), 404);
-  assert.equal(await code('/..%2fpackage.json'), 403);
-  assert.equal(await code('/%00'), 400);
-  assert.equal(await code('/'), 200);
+test('data routes: invalid parameters and unknown routes are rejected', async () => {
+  const status = (route, query) => handleApi(route, new URLSearchParams(query)).then(() => 200, (e) => e.status);
+  assert.equal(await status('scores', 'date=../x'), 400);
+  assert.equal(await status('players', 'sort=constructor'), 400);
+  assert.equal(await status('unknown'), 404);
 });
 
-test('password: access, signed session and lockout after too many failures', async () => {
-  const s = createServer(createAuth('secret-é'));
-  await new Promise((r) => s.listen(0, '127.0.0.1', r));
-  const url = `http://127.0.0.1:${s.address().port}`;
-  const login = (password, headers) => fetch(`${url}/login`, { method: 'POST', body: new URLSearchParams({ password }), redirect: 'manual', headers });
-  const code = async (p, cookie = '') => (await fetch(url + p, { headers: { cookie } })).status;
-  try {
-    for (const p of ['/', '/app.js', '/index.html', '/api/unknown', '/fonts/..%2findex.html']) assert.equal(await code(p), 401, p);
-    assert.equal(await code('/style.css'), 200);
-    const ok = await login('secret-é', { 'x-forwarded-proto': 'https' });
-    assert.equal(ok.status, 303);
-    assert.match(ok.headers.get('set-cookie'), /HttpOnly; SameSite=Lax.*; Secure/);
-    const cookie = ok.headers.get('set-cookie').split(';')[0];
-    assert.equal(await code('/', cookie), 200);
-    assert.equal(await code('/api/unknown', cookie), 404);
-    assert.equal(await code('/', cookie.replace(/=\d/, '=9')), 401);
-    assert.equal(createAuth('other').allowed({ headers: { cookie } }), false);
-    for (let i = 0; i < 20; i++) assert.equal((await login('wrong')).status, 401);
-    assert.equal((await login('secret-é')).status, 429);
-    assert.equal(await code('/', cookie), 200);
-  } finally { s.close(); s.closeAllConnections(); }
+test('local server: only files inside docs are served', async () => {
+  const code = async (p) => (await fetch(base + p)).status;
+  assert.equal(await code('/'), 200);
+  assert.equal(await code('/nope.js'), 404);
+  assert.equal(await code('/..%2fpackage.json'), 403);
+  assert.equal(await code('/%00'), 400);
+});
+
+test('every file is referenced relatively and cached offline (GitHub Pages serves a subfolder)', async () => {
+  const read = (p) => readFile(new URL(`../docs/${p}`, import.meta.url), 'utf8');
+  for (const f of ['index.html', 'style.css', 'manifest.webmanifest', 'sw.js', 'app.js']) {
+    assert.doesNotMatch(await read(f), /(?:href="|src="|"src": "|url\(|')\/(?=[a-z])/, f);
+  }
+  const shell = (await read('sw.js')).match(/'\.\/[^']+'/g).map((x) => x.slice(3, -1));
+  for (const f of shell) await access(new URL(`../docs/${f}`, import.meta.url));
+  for (const dir of ['', 'views/', 'data/']) {
+    for (const f of await readdir(new URL(`../docs/${dir}`, import.meta.url))) {
+      if (f.endsWith('.js') && f !== 'sw.js') assert.ok(shell.includes(dir + f), `${dir + f} missing from sw.js`);
+    }
+  }
 });
 
 test('app icons: every referenced PNG exists, has the declared size and is not blank', async () => {
@@ -92,7 +89,7 @@ test('app icons: every referenced PNG exists, has the declared size and is not b
   const page = await (await fetch(base)).text();
   const icons = [...manifest.icons.map((i) => [i.src, parseInt(i.sizes, 10)]), [page.match(/apple-touch-icon" href="([^"]+)/)[1], 180]];
   for (const [src, size] of icons) {
-    const res = await fetch(base + src);
+    const res = await fetch(new URL(src, base));
     assert.equal(res.status, 200, src);
     const png = Buffer.from(await res.arrayBuffer());
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size], src);

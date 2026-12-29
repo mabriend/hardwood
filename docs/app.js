@@ -124,5 +124,5 @@ input.addEventListener('input', () => {
   }, 250);
 });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('Service worker unavailable', e));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker unavailable', e));
 show();
