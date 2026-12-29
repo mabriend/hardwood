@@ -1,13 +1,14 @@
-import { html, api, favs, face, logo } from './lib.js';
+import { html, api, favs, spoiler, face, logo } from './lib.js';
 import scores from './views/scores.js';
 import game from './views/game.js';
 import standings from './views/standings.js';
 import stats from './views/stats.js';
 import { teams, team } from './views/teams.js';
 import player from './views/player.js';
+import mvp from './views/mvp.js';
 import news from './views/news.js';
 
-const ROUTES = { scores, game, standings, stats, teams, team, player, news };
+const ROUTES = { scores, game, standings, stats, mvp, teams, team, player, news };
 const main = document.getElementById('main');
 let run = 0, timer, cleanup, lastBody = '', lastPath = '';
 
@@ -74,6 +75,8 @@ document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.ta
 document.querySelector('.skip').addEventListener('click', (e) => { e.preventDefault(); main.focus(); });
 
 main.addEventListener('click', (e) => {
+  const r = e.target.closest('[data-reveal]');
+  if (r) { spoiler.reveal(r.dataset.reveal); show(true); return; }
   const b = e.target.closest('[data-fav]');
   if (b) b.setAttribute('aria-pressed', String(favs.toggle(b.dataset.fav)));
 });
@@ -85,6 +88,10 @@ main.addEventListener('change', (e) => {
   r.params.delete('page');
   location.hash = `#/${r.path}?${r.params}`;
 });
+
+const eye = document.getElementById('toggle-scores');
+eye.setAttribute('aria-pressed', String(spoiler.on()));
+eye.addEventListener('click', () => { eye.setAttribute('aria-pressed', String(spoiler.toggle())); show(true); });
 
 document.getElementById('toggle-theme').addEventListener('click', () => {
   const root = document.documentElement;

@@ -5,7 +5,7 @@ import { createServer } from '../server/index.js';
 import { handleApi } from '../docs/data/api.js';
 import { cached } from '../docs/data/espn.js';
 import * as t from '../docs/data/transform.js';
-import { html, statusText, addDays, ord, height } from '../docs/lib.js';
+import { html, statusText, addDays, ord, height, spoiler } from '../docs/lib.js';
 
 const server = createServer();
 let base;
@@ -53,6 +53,26 @@ test('cache: concurrent requests merged, stale value served on failure', async (
   globalThis.fetch = async () => new Response('', { status: 503 });
   assert.equal(await get(), 1);
   globalThis.fetch = realFetch;
+});
+
+test('MVP race: odds become chances, sorted, with shared ranks', () => {
+  const book = (id, value) => ({ athlete: { $ref: `http://x/athletes/${id}?lang=en` }, value });
+  const race = t.mvpRace({ items: [{ name: 'NBA - Winner' }, { name: 'NBA - Regular Season MVP', futures: [{ books: [book(2, '+300'), book(1, '-300'), book(3, '+300')] }] }] });
+  assert.deepEqual(race.map((r) => [r.id, r.rank, r.chance.toFixed(2)]), [['1', 1, '0.60'], ['2', 2, '0.20'], ['3', 2, '0.20']]);
+  assert.deepEqual(t.mvpRace({}), []);
+});
+
+test('hidden scores: finished and live games only, revealed one by one', () => {
+  assert.equal(spoiler.hidden(1, 'post'), false);
+  spoiler.toggle();
+  assert.deepEqual(['pre', 'in', 'post'].map((s) => spoiler.hidden(1, s)), [false, true, true]);
+  spoiler.reveal('1');
+  assert.deepEqual([spoiler.hidden(1, 'post'), spoiler.hidden(2, 'post')], [false, true]);
+  spoiler.toggle();
+  spoiler.toggle();
+  assert.equal(spoiler.hidden(1, 'post'), true); // turning it back on hides everything again
+  spoiler.toggle();
+  assert.equal(statusText({ state: 'post', name: 'STATUS_FINAL', period: 6 }, '', true), 'Final');
 });
 
 test('data routes: invalid parameters and unknown routes are rejected', async () => {

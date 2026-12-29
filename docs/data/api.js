@@ -59,6 +59,18 @@ const routes = [
       return { stat, rows: r.rows.map((x) => ({ player: x.player, team: x.team, value: x.stats[stat] })) };
     }));
   }],
+  [/^mvp$/, async () => {
+    const top = await playersOf({ sort: 'offensive.avgPoints', dir: 'desc', page: 1, limit: 50 });
+    const race = await cached(urls.futures(top.season), 30 * MIN, t.mvpRace);
+    const rows = await Promise.all(race.slice(0, 10).map(async (r) => {
+      const known = top.rows.find((x) => x.player.id === r.id);
+      if (known) return { ...r, ...known };
+      // Outside the top scorers: fall back to the player's own page.
+      const a = await optional(cached(urls.athlete(r.id), 10 * MIN, t.athlete), null);
+      return a && { ...r, player: { id: a.id, name: a.name }, team: a.team, stats: Object.fromEntries(a.summary.map((s) => [s.name, Number(s.value)])) };
+    }));
+    return { seasonLabel: top.seasonLabel, rows: rows.filter(Boolean) };
+  }],
   [/^teamstats$/, (q) => cached(urls.teamStats(season(q), type(q)), 10 * MIN, t.teamStats)],
   [/^team\/(\d{1,3})$/, async (q, id) => {
     const [r, s, i] = await Promise.all([

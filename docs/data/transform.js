@@ -346,3 +346,18 @@ export function athleteLog(j) {
   games.sort((a, b) => b.date.localeCompare(a.date));
   return { names: j.names || [], games };
 }
+
+/** MVP award odds, turned into chances that add up to 1 (bookmakers' margin removed). */
+export function mvpRace(j) {
+  const market = (j.items || []).find((i) => /\bMVP\b/.test(i.name) && /regular season/i.test(i.name));
+  const books = market?.futures?.find((f) => f.books?.length)?.books || [];
+  const list = books.map((b) => {
+    const odds = Number(b.value);
+    return {
+      id: b.athlete?.$ref?.match(/\/athletes\/(\d+)/)?.[1],
+      raw: odds < 0 ? -odds / (100 - odds) : 100 / (odds + 100),
+    };
+  }).filter((x) => x.id && x.raw > 0 && x.raw < 1).sort((a, b) => b.raw - a.raw);
+  const total = list.reduce((sum, x) => sum + x.raw, 0);
+  return list.map((x) => ({ id: x.id, chance: x.raw / total, rank: list.findIndex((y) => y.raw === x.raw) + 1 }));
+}

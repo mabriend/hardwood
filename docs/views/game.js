@@ -1,4 +1,4 @@
-import { html, api, logo, face, statusText, quarter, dateTime, dash, n0, playerLink, injStatus, injPart, seg, empty, dayNum } from '../lib.js';
+import { html, api, spoiler, revealBtn, logo, face, statusText, quarter, dateTime, dash, n0, playerLink, injStatus, injPart, seg, empty, dayNum } from '../lib.js';
 import { winProbChart } from '../charts.js';
 
 const COMPARE = [
@@ -48,7 +48,7 @@ const series = (g) => {
   return html`<section class="panel"><h2>Season series</h2><ul class="plain">${g.series.map((e) => {
     const a = e.teams.find((t) => t.homeAway === 'away'), h = e.teams.find((t) => t.homeAway === 'home');
     if (!a || !h) return '';
-    return html`<li><a class="series" href="#/game/${e.id}"><small>${dayNum(e.date)}</small><span>${a.abbr} ${e.state === 'post' ? html`<b>${a.score} – ${h.score}</b>` : '@'} ${h.abbr}</span></a></li>`;
+    return html`<li><a class="series" href="#/game/${e.id}"><small>${dayNum(e.date)}</small><span>${a.abbr} ${e.state === 'post' && !spoiler.hidden(e.id, e.state) ? html`<b>${a.score} – ${h.score}</b>` : '@'} ${h.abbr}</span></a></li>`;
   })}</ul></section>`;
 };
 
@@ -78,13 +78,14 @@ function plays(g, q, all) {
 export default async function game([id], params) {
   const g = await api(`game/${id}`);
   const pre = g.status.state === 'pre';
+  const hide = spoiler.hidden(g.id, g.status.state);
   const tabs = [['summary', 'Summary']];
-  if (g.home.box?.players.some((p) => !p.dnp)) tabs.push(['box', 'Box score']);
-  if (g.plays.length) tabs.push(['plays', 'Play-by-play']);
+  if (!hide && g.home.box?.players.some((p) => !p.dnp)) tabs.push(['box', 'Box score']);
+  if (!hide && g.plays.length) tabs.push(['plays', 'Play-by-play']);
   const view = tabs.some(([k]) => k === params.get('view')) ? params.get('view') : 'summary';
   const nq = Math.max(4, g.home.periods.length);
-  const side = (t) => html`<a class="mt-team" href="#/team/${t.id}">${logo(t.abbr, 72)}<b>${t.short}</b><small>${t.record}</small></a>`;
-  const hasProb = g.winProb.length > 10;
+  const side = (t) => html`<a class="mt-team" href="#/team/${t.id}">${logo(t.abbr, 72)}<b>${t.short}</b><small>${!hide && t.record}</small></a>`;
+  const hasProb = !hide && g.winProb.length > 10;
 
   return {
     title: `${g.away.abbr} – ${g.home.abbr}`,
@@ -93,8 +94,8 @@ export default async function game([id], params) {
       <section class="match" style="--a:#${g.away.color || '888'};--h:#${g.home.color || '888'}">
         <h1 class="sr">${g.away.name} – ${g.home.name}</h1>
         ${side(g.away)}
-        <div class="mt-mid"><span class="mt-status">${g.status.state === 'in' && html`<i class="live"></i>`}${pre ? (g.status.timeValid ? dateTime(g.date) : statusText(g.status, g.date)) : statusText(g.status, g.date)}</span>
-          ${pre ? html`<span class="mt-score vs">@</span>` : html`<span class="mt-score"><span class="${g.home.winner ? 'lost' : ''}">${g.away.score}</span><i>–</i><span class="${g.away.winner ? 'lost' : ''}">${g.home.score}</span></span>`}
+        <div class="mt-mid"><span class="mt-status">${g.status.state === 'in' && html`<i class="live"></i>`}${pre ? (g.status.timeValid ? dateTime(g.date) : statusText(g.status, g.date)) : statusText(g.status, g.date, hide)}</span>
+          ${pre ? html`<span class="mt-score vs">@</span>` : hide ? revealBtn(g.id, 'Reveal score') : html`<span class="mt-score"><span class="${g.home.winner ? 'lost' : ''}">${g.away.score}</span><i>–</i><span class="${g.away.winner ? 'lost' : ''}">${g.home.score}</span></span>`}
           <small>${[g.note, !pre && dateTime(g.date)].filter(Boolean).join(' · ')}</small></div>
         ${side(g.home)}
       </section>
@@ -102,15 +103,15 @@ export default async function game([id], params) {
       ${view === 'box' && html`${box(g.away)}${box(g.home)}<p class="hint">STL: steals · BLK: blocks · TO: turnovers · FG: field goals · FT: free throws · PF: personal fouls</p>`}
       ${view === 'plays' && plays(g, Number(params.get('q')), params.has('all'))}
       ${view === 'summary' && html`<div class="grid2">
-        ${!pre && g.home.periods.length > 0 && html`<section class="panel flush wide"><h2>Score by quarter</h2><div class="scroll" tabindex="0" id="periods"><table class="periods"><thead><tr><th class="stick">Team</th>${Array.from({ length: nq }, (_, i) => html`<th>${quarter(i + 1)}</th>`)}<th>Total</th></tr></thead>
+        ${!pre && !hide && g.home.periods.length > 0 && html`<section class="panel flush wide"><h2>Score by quarter</h2><div class="scroll" tabindex="0" id="periods"><table class="periods"><thead><tr><th class="stick">Team</th>${Array.from({ length: nq }, (_, i) => html`<th>${quarter(i + 1)}</th>`)}<th>Total</th></tr></thead>
           <tbody>${[g.away, g.home].map((t) => html`<tr><th class="stick" scope="row">${logo(t.abbr, 22)} ${t.short}</th>${Array.from({ length: nq }, (_, i) => html`<td>${t.periods[i] ?? '–'}</td>`)}<td class="strong">${t.score}</td></tr>`)}</tbody></table></div></section>`}
         ${hasProb && html`<section class="panel wide"><h2>Win probability</h2><div class="chart" id="prob"></div></section>`}
-        <div class="col side">${leaders(g)}${g.status.state !== 'post' && injuries(g)}${series(g)}
+        <div class="col side">${!hide && leaders(g)}${g.status.state !== 'post' && injuries(g)}${series(g)}
         <section class="panel"><h2>Game info</h2><dl class="facts">
           <div><dt>Venue</dt><dd>${[g.venue, g.venue?.includes(g.city) ? null : g.city].filter(Boolean).join(', ') || '–'}</dd></div>
           ${g.attendance && html`<div><dt>Attendance</dt><dd>${n0(g.attendance)}</dd></div>`}
           ${g.officials.length > 0 && html`<div><dt>Officials</dt><dd>${g.officials.join(', ')}</dd></div>`}</dl></section></div>
-        <div class="col">${compare(g, pre ? COMPARE_PRE : COMPARE)}</div></div>`}`,
+        <div class="col">${!hide && compare(g, pre ? COMPARE_PRE : COMPARE)}</div></div>`}`,
     refresh: g.status.state === 'in' ? 15 : pre ? 60 : 0,
     mount(root) {
       const el = root.querySelector('#prob');

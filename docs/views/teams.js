@@ -1,4 +1,4 @@
-import { html, api, logo, favs, favBtn, playerLink, face, statusText, dayShort, confName, injStatus, injPart, ord, n1, signed, dash, height, weight, seg } from '../lib.js';
+import { html, api, spoiler, logo, favs, favBtn, playerLink, face, statusText, dayShort, confName, injStatus, injPart, ord, n1, signed, dash, height, weight, seg } from '../lib.js';
 
 export async function teams() {
   const { rows } = await api('standings');
@@ -22,9 +22,9 @@ export async function team([id], params) {
   const row = st.rows.find((r) => r.team.id === id);
   const view = VIEWS.some(([k]) => k === params.get('view')) ? params.get('view') : 'overview';
   const game = (g) => {
-    const home = g.home.id === id, us = home ? g.home : g.away, them = home ? g.away : g.home, done = g.status.state === 'post' && us.score !== null;
+    const home = g.home.id === id, us = home ? g.home : g.away, them = home ? g.away : g.home, hide = spoiler.hidden(g.id, g.status.state), done = g.status.state === 'post' && us.score !== null && !hide;
     return html`<li><a class="sched" href="#/game/${g.id}"><small>${dayShort(g.date)}</small><span>${home ? 'vs' : '@'} ${logo(them.abbr, 24)} ${them.short}</span>
-      ${done ? html`<b><i class="wl ${us.winner ? 'w' : 'l'}">${us.winner ? 'W' : 'L'}</i>${us.score}–${them.score}</b>` : html`<b>${statusText(g.status, g.date)}</b>`}</a></li>`;
+      ${done ? html`<b><i class="wl ${us.winner ? 'w' : 'l'}">${us.winner ? 'W' : 'L'}</i>${us.score}–${them.score}</b>` : html`<b>${statusText(g.status, g.date, hide)}</b>`}</a></li>`;
   };
   const past = t.schedule.filter((g) => g.status.state === 'post'), next = t.schedule.filter((g) => g.status.state !== 'post');
   const list = (games, msg) => (games.length ? html`<ul class="plain">${games.map(game)}</ul>` : html`<p class="muted">${msg}</p>`);
@@ -37,7 +37,7 @@ export async function team([id], params) {
   } else if (view === 'schedule') {
     content = html`<div class="grid2"><section class="panel"><h2>Upcoming</h2>${list(next, 'No games scheduled.')}</section><section class="panel"><h2>Results</h2>${list([...past].reverse(), 'No games played.')}</section></div>`;
   } else {
-    content = html`${row && html`<div class="tiles">${tile('Last 10', row.l10 || '–')}${tile('Streak', dash(row.streak))}${tile('Points per game', n1(row.pf))}${tile('Points allowed', n1(row.pa))}${tile('Point differential', signed(row.diff))}${tile('Home', row.home || '–')}${tile('Away', row.road || '–')}</div>`}
+    content = html`${row && html`<div class="tiles">${!spoiler.on() && html`${tile('Last 10', row.l10 || '–')}${tile('Streak', dash(row.streak))}`}${tile('Points per game', n1(row.pf))}${tile('Points allowed', n1(row.pa))}${tile('Point differential', signed(row.diff))}${tile('Home', row.home || '–')}${tile('Away', row.road || '–')}</div>`}
       <div class="grid2"><section class="panel"><h2>Next games</h2>${list(next.slice(0, 5), 'No games scheduled.')}</section>
       <section class="panel"><h2>Recent results</h2>${list(past.slice(-5).reverse(), 'No games played.')}</section>
       <section class="panel wide"><h2>Injury report</h2>${t.injuries.length ? html`<ul class="plain inj">${t.injuries.map(injuryRow)}</ul>` : html`<p class="muted">No injuries reported.</p>`}</section></div>`;

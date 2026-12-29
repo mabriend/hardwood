@@ -3,6 +3,7 @@
 const SITE = 'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba';
 const STANDINGS = 'https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings';
 const COMMON = 'https://site.web.api.espn.com/apis/common/v3';
+const CORE = 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba';
 const NBA = `${COMMON}/sports/basketball/nba`;
 
 export const urls = {
@@ -19,6 +20,7 @@ export const urls = {
   athlete: (id) => `${NBA}/athletes/${id}`,
   athleteStats: (id) => `${NBA}/athletes/${id}/stats`,
   athleteLog: (id) => `${NBA}/athletes/${id}/gamelog`,
+  futures: (season) => `${CORE}/seasons/${season}/futures?limit=100`,
   injuries: () => `${SITE}/injuries`,
   news: () => `${SITE}/news?limit=30`,
   search: (q) => `${COMMON}/search?query=${encodeURIComponent(q)}&limit=12&type=player&sport=basketball&league=nba`,

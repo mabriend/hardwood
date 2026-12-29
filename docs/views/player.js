@@ -1,4 +1,4 @@
-import { html, api, logo, face, seg, dash, ord, dayNum, injStatus, height, weight, teamLink, empty } from '../lib.js';
+import { html, api, spoiler, logo, face, seg, dash, ord, dayNum, injStatus, height, weight, teamLink, empty } from '../lib.js';
 import { gameBars } from '../charts.js';
 
 const SUM = { avgPoints: 'Points', avgRebounds: 'Rebounds', avgAssists: 'Assists', fieldGoalPct: 'Field goal %' };
@@ -16,8 +16,9 @@ export default async function player([id], params) {
   const p = await api(`player/${id}`);
   const stat = CHART.find(([k]) => k === params.get('stat')) || CHART[0];
   const games = p.log.games.filter((g) => g.type !== 1); // preseason excluded
+  const hid = (g) => spoiler.hidden(g.id, 'post');
   const at = p.log.names.indexOf(stat[0]);
-  const chart = at < 0 ? [] : games.slice(0, 15).map((g) => ({ ...g, value: Number(g.stats[at]) || 0 })).reverse();
+  const chart = at < 0 ? [] : games.slice(0, 15).map((g) => ({ ...g, hide: hid(g), value: Number(g.stats[at]) || 0 })).reverse();
   const pick = (names, defs) => defs.map(([k, l]) => [names.indexOf(k), l]).filter(([i]) => i >= 0);
   const cc = pick(p.career.names, CAREER), lc = pick(p.log.names, LOG);
   const fact = (k, v) => v && html`<div><dt>${k}</dt><dd>${v}</dd></div>`;
@@ -35,7 +36,7 @@ export default async function player([id], params) {
         <section class="panel wide"><h2>Profile</h2><dl class="facts">${fact('Age', p.age)}${fact('Height', height(inches(p.height)))}${fact('Weight', weight(parseInt(p.weight, 10)))}${fact('Birthplace', p.birthPlace)}${fact('Draft', draft(p.draft))}${fact('NBA debut', p.debut)}</dl></section>
       </div>
       ${games.length > 0 ? html`<section class="panel flush"><h2>Game log</h2><div class="scroll tall" tabindex="0" id="log"><table><thead><tr><th class="stick">Game</th><th>Result</th>${lc.map(([, l]) => html`<th>${l}</th>`)}</tr></thead>
-        <tbody>${games.map((g) => html`<tr><th class="stick" scope="row"><a href="#/game/${g.id}">${g.home ? 'vs' : '@'} ${g.opp.abbr}</a> <small>${dayNum(g.date)}</small></th><td><i class="wl ${g.result === 'W' ? 'w' : 'l'}">${g.result === 'W' ? 'W' : 'L'}</i>${g.us}–${g.them}</td>${lc.map(([i, l]) => html`<td class="${l === 'PTS' ? 'strong' : ''}">${g.stats[i]}</td>`)}</tr>`)}</tbody></table></div></section>` : empty('No games played this season.')}
+        <tbody>${games.map((g) => html`<tr><th class="stick" scope="row"><a href="#/game/${g.id}">${g.home ? 'vs' : '@'} ${g.opp.abbr}</a> <small>${dayNum(g.date)}</small></th><td>${hid(g) ? 'Hidden' : html`<i class="wl ${g.result === 'W' ? 'w' : 'l'}">${g.result === 'W' ? 'W' : 'L'}</i>${g.us}–${g.them}`}</td>${lc.map(([i, l]) => html`<td class="${l === 'PTS' ? 'strong' : ''}">${g.stats[i]}</td>`)}</tr>`)}</tbody></table></div></section>` : empty('No games played this season.')}
       ${p.career.seasons.length > 0 && html`<section class="panel flush"><h2>Career <small>regular season, per-game averages</small></h2><div class="scroll" tabindex="0" id="career"><table><thead><tr><th class="stick">Season</th>${cc.map(([, l]) => html`<th>${l}</th>`)}</tr></thead>
         <tbody>${[...p.career.seasons].reverse().map((s) => html`<tr><th class="stick" scope="row">${s.season} <small>${s.team.abbr}</small></th>${cc.map(([i, l]) => html`<td class="${l === 'PTS' ? 'strong' : ''}">${dash(s.stats[i])}</td>`)}</tr>`)}
         ${p.career.career.length > 0 && html`<tr class="total"><th class="stick" scope="row">Career</th>${cc.map(([i]) => html`<td>${dash(p.career.career[i])}</td>`)}</tr>`}</tbody></table></div></section>`}`,

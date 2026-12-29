@@ -49,10 +49,12 @@ export const usToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Ameri
   .format(new Date()).replaceAll('-', '');
 
 export const quarter = (p) => (p > 4 ? (p === 5 ? 'OT' : `${p - 4}OT`) : `Q${p}`);
-export function statusText(s, date) {
+/** With `hide`, nothing that gives away the course of the game (overtime, period). */
+export function statusText(s, date, hide = false) {
   if (/POSTPONED/.test(s.name)) return 'Postponed';
   if (/CANCELED/.test(s.name)) return 'Canceled';
   if (/DELAYED|SUSPENDED/.test(s.name)) return 'Delayed';
+  if (hide && s.state !== 'pre') return s.state === 'in' ? 'Live' : 'Final';
   if (s.state === 'post') return s.period > 4 ? `Final/${quarter(s.period)}` : 'Final';
   if (s.state === 'in') {
     if (s.name === 'STATUS_HALFTIME') return 'Halftime';
@@ -91,6 +93,23 @@ export const favs = {
   },
 };
 export const favBtn = (t, on) => html`<button class="fav" data-fav="${t.id}" aria-pressed="${on ? 'true' : 'false'}" aria-label="Follow ${t.name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/></svg></button>`;
+
+// --- Hidden scores (per device); revealed games are only remembered until the app is closed ---
+const revealed = new Set();
+let hideScores = false;
+try { hideScores = localStorage.getItem('hideScores') === '1'; } catch { /* storage unavailable */ }
+export const spoiler = {
+  on: () => hideScores,
+  toggle() {
+    hideScores = !hideScores;
+    revealed.clear();
+    try { localStorage.setItem('hideScores', hideScores ? '1' : '0'); } catch { /* storage unavailable */ }
+    return hideScores;
+  },
+  reveal: (id) => revealed.add(String(id)),
+  hidden: (id, state) => hideScores && state !== 'pre' && !revealed.has(String(id)),
+};
+export const revealBtn = (id, label) => html`<button class="reveal" data-reveal="${id}">${label}</button>`;
 
 // --- Shared elements ---
 export const seg = (label, items) => html`<nav class="seg" aria-label="${label}">${items.map(([href, text, on]) =>

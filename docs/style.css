@@ -124,6 +124,24 @@ main > .seg { margin: 0 0 16px; }
 .lost .gc-score, .lost b { color: var(--muted); }
 .gc-note { padding-left: 16px; }
 
+/* Hidden scores */
+.icon-btn .slash { display: none; } .icon-btn[aria-pressed=true] .slash { display: inline; } .icon-btn[aria-pressed=true] { color: var(--maple); }
+.game-wrap { position: relative; display: grid; }
+.reveal { border: 1px solid var(--line); background: var(--sunk); border-radius: 8px; font-weight: 600; font-size: 14px; height: 36px; padding: 0 12px; cursor: pointer; }
+.reveal:hover { border-color: var(--muted); }
+.game-wrap .reveal { position: absolute; top: 8px; right: 10px; }
+.hid .gc-status { min-height: 28px; padding-right: 90px; } .hid .gc-score { color: var(--muted); }
+.mt-mid .reveal { height: 44px; padding: 0 18px; justify-self: center; }
+
+/* MVP ladder */
+.ladder { display: grid; gap: 12px; }
+.ladder li { margin: 0; display: grid; grid-template-columns: 32px auto minmax(0, 1fr) auto 200px; align-items: center; gap: 16px; }
+.ld-rank { font-size: 28px; font-weight: 780; font-stretch: 78%; text-align: center; font-variant-numeric: tabular-nums; }
+.ld-name b { display: block; font-size: 18px; line-height: 1.2; } .ld-name a:hover { text-decoration: underline; } .first .ld-name b { font-size: 24px; }
+.ld-stats { display: flex; gap: 22px; } .ld-stats dt { font-size: 12px; color: var(--muted); } .ld-stats dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ld-odds { display: grid; grid-template-columns: 1fr auto; align-items: baseline; font-size: 13px; color: var(--muted); } .ld-odds b { font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ld-odds > i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; } .ld-odds > i > i { display: block; height: 100%; background: var(--home); border-radius: 0 3px 3px 0; }
+
 /* Game */
 .match { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 24px 16px; margin-bottom: 16px; position: relative; overflow: hidden; }
 .match::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: linear-gradient(90deg, var(--a) 50%, var(--h) 50%); }
@@ -237,6 +255,11 @@ dialog::backdrop { background: #0009; }
 #results a { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 8px; } #results a:hover { background: var(--sunk); text-decoration: none; } #results small { display: block; } #results ul, #results p { margin-top: 10px; }
 
 @media (max-width: 1000px) { .tables { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) {
+  .ladder li { grid-template-columns: 28px auto minmax(0, 1fr); gap: 10px 12px; }
+  .ld-stats, .ld-odds { grid-column: 1 / -1; } .ld-stats { justify-content: space-between; }
+  .top-in { gap: 14px; } .nav a { padding: 0 10px; }
+}
 @media (max-width: 760px) {
   .grid2 { grid-template-columns: minmax(0, 1fr); }
   .col { display: contents; } .col.side > :not(:first-child) { order: 1; }

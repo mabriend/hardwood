@@ -105,7 +105,7 @@ export function gameBars(el, games, label) {
     interact(el, svg, games.length, (px) => Math.floor((px - L) / slot), (i) => {
       bars.forEach((b, k) => b.classList.toggle('dim', k !== i));
       const g = games[i];
-      tip.show(html`<b>${g.value} ${label.toLowerCase()}</b><br>${g.home ? 'vs' : '@'} ${g.opp.abbr} · ${dayShort(g.date)}<br>${g.result === 'W' ? 'Win' : 'Loss'} ${g.us}–${g.them}`, L + slot * (i + 0.5));
+      tip.show(html`<b>${g.value} ${label.toLowerCase()}</b><br>${g.home ? 'vs' : '@'} ${g.opp.abbr} · ${dayShort(g.date)}${!g.hide && html`<br>${g.result === 'W' ? 'Win' : 'Loss'} ${g.us}–${g.them}`}`, L + slot * (i + 0.5));
     }, clear);
   });
 }
