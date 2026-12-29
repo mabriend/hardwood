@@ -7,6 +7,7 @@ import { handleApi } from '../docs/data/api.js';
 import { cached } from '../docs/data/espn.js';
 import { gameKey, titleKey } from '../docs/data/highlights.js';
 import { buildBracket } from '../docs/data/bracket.js';
+import { buildFive, clutchShares, slotOf, strength } from '../docs/data/five.js';
 import * as t from '../docs/data/transform.js';
 import { html, statusText, addDays, ord, height, spoiler, highlightsLink } from '../docs/lib.js';
 
@@ -117,6 +118,41 @@ test('bracket: winners move on, upsets stay in the right half, undecided opponen
   assert.deepEqual([b.east[0][3].teams.map((x) => x.wins), b.east[0][3].gameId, b.east[0][0].over], [[3, 2], 'n', true]);
   b = buildBracket(bracketRows, [...games, ...seriesGames('QTR', 'E5', 'E8', 4, 0, 5)], { playIn: true });
   assert.deepEqual([names(b.east[1][0]), names(b.east[2][0]), b.champion], [['E8', 'E5'], ['E5', null], null]);
+});
+
+const NAMES = ['MIN', 'PTS', 'FG', '3PT', 'FT', 'REB', 'AST', 'TO', 'STL', 'BLK', 'OREB', 'DREB', 'PF', '+/-'];
+const boxLine = (id, pos, pts, min = 30) => ({ player: { id, name: id, pos }, stats: [String(min), String(pts), `${pts / 2}-${pts / 2}`, '0-0', '0-0', '0', '0', '0', '0', '0', '0', '0', '0', '+5'] });
+const nightGame = (id, home, away, oppRecord = '10-10', extra = {}) => ({ id, plays: [], winProb: [],
+  home: { id: `${id}h`, abbr: 'H', record: '10-10', winner: true, score: 100, box: { names: NAMES, players: home } },
+  away: { id: `${id}a`, abbr: 'A', record: oppRecord, winner: false, score: 90, box: { names: NAMES, players: away } }, ...extra });
+
+test('best five: two guards, two forwards, a center, short stints and absentees ignored', () => {
+  const home = [boxLine('g1', 'G', 40), boxLine('g2', 'PG', 38), boxLine('g3', 'SG', 36), boxLine('f1', 'F', 20), boxLine('c1', 'C', 10), boxLine('sub', 'F', 30, 14)];
+  const { five, next } = buildFive([nightGame('1', home, [boxLine('f2', 'PF', 12), { player: { id: 'dnp' }, dnp: true }])]);
+  assert.deepEqual(five.map((l) => [l.player.id, l.slot]), [['g1', 'G'], ['g2', 'G'], ['f1', 'F'], ['c1', 'C'], ['f2', 'F']]); // f2 scored more than c1, but lost
+  assert.deepEqual(next.map((l) => l.player.id), ['g3']);
+  for (const l of five) assert.ok(Math.abs(Object.values(l.parts).reduce((a, b) => a + b) - l.rating) < 0.06);
+  assert.deepEqual([slotOf('SG'), slotOf('C'), slotOf(undefined)], ['G', 'C', 'F']);
+  assert.deepEqual(buildFive([]), { five: [], next: [] });
+});
+
+test('best five: without a center, the best player left takes the spot', () => {
+  const { five } = buildFive([nightGame('1', ['a', 'b', 'c'].map((id, i) => boxLine(id, 'G', 30 - 2 * i)).concat(boxLine('d', 'F', 8), boxLine('e', 'F', 6)), [])]);
+  assert.deepEqual(five.map((l) => l.player.id + l.slot), ['aG', 'bG', 'cC', 'dF', 'eF']);
+});
+
+test('best five: a strong opponent is worth more, and few games played count little', () => {
+  const rate = (record) => buildFive([nightGame('1', [boxLine('x', 'G', 30)], [], record)]).five[0];
+  assert.ok(rate('30-5').rating > rate('10-10').rating && rate('10-10').rating > rate('5-30').rating);
+  assert.equal(rate('30-5').opp.strong, true);
+  assert.ok(strength('1-0') < 0.55);
+  assert.equal(strength(undefined), 0.5);
+});
+
+test('best five: only late baskets that raise the chance of winning are clutch', () => {
+  const plays = [{ q: 1 }, { q: 1, by: 'h', team: '1h' }, { q: 4, by: 'h', team: '1h' }, { q: 4, by: 'a', team: '1a' }, { q: 5, by: 'h', team: '1h' }];
+  const c = clutchShares(nightGame('1', [], [], '1-1', { plays, winProb: [[0, 0.5], [1, 0.6], [2, 0.7], [3, 0.4], [4, 0.9]] }));
+  assert.deepEqual([...c].map(([k, v]) => [k, Math.round(v * 100)]), [['h', 60], ['a', 30]]);
 });
 
 test('data routes: invalid parameters and unknown routes are rejected', async () => {

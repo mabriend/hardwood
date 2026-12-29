@@ -1,5 +1,6 @@
 import { html, api, favs, spoiler, face, logo } from './lib.js';
 import scores from './views/scores.js';
+import five from './views/five.js';
 import game from './views/game.js';
 import standings from './views/standings.js';
 import bracket from './views/bracket.js';
@@ -9,7 +10,7 @@ import player from './views/player.js';
 import mvp from './views/mvp.js';
 import news from './views/news.js';
 
-const ROUTES = { scores, game, standings, bracket, stats, mvp, teams, team, player, news };
+const ROUTES = { scores, five, game, standings, bracket, stats, mvp, teams, team, player, news };
 const main = document.getElementById('main');
 let run = 0, timer, cleanup, lastBody = '', lastPath = '';
 

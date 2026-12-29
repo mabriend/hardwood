@@ -30,6 +30,12 @@ Change the port with `PORT=8080 npm start`.
   in `highlights.json`, on the `highlights` branch, so that games can play their recap in the app.
 - `server/`: static file server for local use only.
 
+## Five of the night
+
+`docs/data/five.js` rates every player of a day: production (Game Score) + impact (plus-minus and win) + clutch
+(win probability added by late baskets) + opposition (record of the opponent). The weights are at the top of that file
+and in `linesOf`; the page explains them to the reader, so change both together.
+
 ## Good to know
 
 - Data comes from public ESPN APIs that are **undocumented and come with no guarantee**: their format may change.

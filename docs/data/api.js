@@ -1,6 +1,7 @@
 import { cached, urls, UpstreamError } from './espn.js';
 import * as t from './transform.js';
 import { buildBracket } from './bracket.js';
+import { buildFive } from './five.js';
 
 const MIN = 60;
 const HOUR = 3600;
@@ -38,6 +39,27 @@ const optional = (promise, fallback) => promise.catch((err) => {
   return fallback;
 });
 
+const game = (id) => cached(urls.summary(id), (g) =>
+  g.status.state === 'in' ? 10 : g.status.state === 'post' ? 10 * MIN : 1 * MIN, t.game);
+const scoresOf = (date) => cached(urls.scoreboard(date), scoresTtl, t.scoreboard);
+
+/** Best performances of a day; without a date, of the latest day with a finished game. */
+async function five(q) {
+  const asked = param(q, 'date', /^\d{8}$/);
+  const isPlayed = (g) => g.status.state === 'post' && !/POSTPONED|CANCELED/.test(g.status.name);
+  let day = asked, board = await scoresOf(asked);
+  day ||= board.date?.replaceAll('-', '');
+  for (let back = 0; !asked && day && back < 7 && !board.games.some(isPlayed); back++) {
+    const d = new Date(Date.UTC(day.slice(0, 4), day.slice(4, 6) - 1, day.slice(6) - 1));
+    day = d.toISOString().slice(0, 10).replaceAll('-', '');
+    board = await scoresOf(day);
+  }
+  const played = board.games.filter(isPlayed);
+  const games = (await Promise.all(played.map((g) => optional(game(g.id), null)))).filter(Boolean);
+  const count = (state) => board.games.filter((g) => g.status.state === state).length;
+  return { day, played: played.length, missing: played.length - games.length, live: count('in'), toCome: count('pre'), ...buildFive(games) };
+}
+
 const monthTtl = (games) => (games.some((g) => g.state === 'in') ? 30 : games.some((g) => g.state === 'pre') ? 5 * MIN : HOUR);
 
 async function bracket(q) {
@@ -58,9 +80,9 @@ async function bracket(q) {
 }
 
 const routes = [
-  [/^scores$/, (q) => cached(urls.scoreboard(param(q, 'date', /^\d{8}$/)), scoresTtl, t.scoreboard)],
-  [/^game\/(\d+)$/, (q, id) => cached(urls.summary(id), (g) =>
-    g.status.state === 'in' ? 10 : g.status.state === 'post' ? 10 * MIN : 1 * MIN, t.game)],
+  [/^scores$/, (q) => scoresOf(param(q, 'date', /^\d{8}$/))],
+  [/^game\/(\d+)$/, (q, id) => game(id)],
+  [/^five$/, five],
   [/^standings$/, (q) => cached(urls.standings(season(q)), 5 * MIN, t.standings)],
   [/^bracket$/, bracket],
   [/^players$/, (q) => {

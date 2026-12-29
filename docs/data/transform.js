@@ -213,6 +213,7 @@ export function game(j) {
     a: p.awayScore,
     h: p.homeScore,
     scoring: !!p.scoringPlay,
+    by: p.scoringPlay ? p.participants?.[0]?.athlete?.id : undefined,
   }));
   const at = new Map(plays.map((p, i) => [p.id, i]));
   return {
