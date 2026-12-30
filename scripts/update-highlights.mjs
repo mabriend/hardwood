@@ -1,21 +1,28 @@
 // Adds the channel's latest videos to the list: node scripts/update-highlights.mjs <previous.json> <next.json>
-// Run by .github/workflows/highlights.yml. YouTube's feed cannot be read from a browser (no CORS).
+// Run by .github/workflows/highlights.yml. YouTube cannot be read from a browser (no CORS).
 import { readFile, writeFile } from 'node:fs/promises';
 import { titleKey } from '../docs/data/highlights.js';
+import { parseFeed, parsePage } from './sources.mjs';
 
-const FEED = 'https://www.youtube.com/feeds/videos.xml?channel_id=UC0LrZO9wORIqn_aRJtKdgfA'; // @TheGametimeHighlights
+const SOURCES = [ // one of them is enough
+  ['channel page', 'https://www.youtube.com/@TheGametimeHighlights/videos', parsePage],
+  ['feed', 'https://www.youtube.com/feeds/videos.xml?channel_id=UC0LrZO9wORIqn_aRJtKdgfA', parseFeed],
+];
 const KEEP_DAYS = 400;
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
 
-async function readFeed(tries = 3) {
+async function read([name, url, parse], tries = 3) {
   for (let i = 1; ; i++) {
     try {
-      const res = await fetch(FEED, { signal: AbortSignal.timeout(20000) });
-      if (!res.ok) throw new Error(`YouTube feed: HTTP ${res.status}`);
-      return await res.text();
+      const headers = { 'accept-language': 'en-US', cookie: 'SOCS=CAI' }; // English titles, no cookie banner
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const list = parse(await res.text());
+      if (!list.length) throw new Error('no videos found, the format may have changed');
+      console.log(`${name}: ${list.length} videos`);
+      return list;
     } catch (err) {
-      if (i === tries) throw err;
-      await new Promise((r) => setTimeout(r, 5000 * i));
+      if (i === tries) { console.log(`${name} unavailable: ${err.message}`); return []; }
+      await new Promise((r) => setTimeout(r, 3000 * i));
     }
   }
 }
@@ -30,13 +37,11 @@ async function playable(id) {
 
 const [previous, next] = process.argv.slice(2);
 const videos = JSON.parse(await readFile(previous, 'utf8'));
-const entries = (await readFeed()).split('<entry>').slice(1);
-if (!entries.length) throw new Error('YouTube feed: no entries, the format may have changed');
+const lists = await Promise.all(SOURCES.map((s) => read(s)));
+if (!lists.flat().length) throw new Error('No source could be read');
 let added = 0;
-for (const e of entries.reverse()) {
-  const id = /<yt:videoId>([\w-]{11})</.exec(e)?.[1];
-  const title = /<title>(.*?)<\/title>/.exec(e)?.[1].replace(/&(amp|lt|gt|quot|#39);/g, (_, x) => ENTITIES[x]);
-  const k = id && title && titleKey(title);
+for (const { id, title } of lists.flatMap((l) => l.reverse())) { // oldest first: the latest upload of a game wins
+  const k = titleKey(title);
   if (k && videos[k] !== id && await playable(id)) { videos[k] = id; added++; }
 }
 const oldest = new Date(Date.now() - KEEP_DAYS * 86400000).toISOString().slice(0, 10);

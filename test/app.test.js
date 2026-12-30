@@ -8,6 +8,7 @@ import { cached } from '../docs/data/espn.js';
 import { gameKey, titleKey } from '../docs/data/highlights.js';
 import { buildBracket } from '../docs/data/bracket.js';
 import { buildFive, clutchShares, slotOf, strength } from '../docs/data/five.js';
+import { parseFeed, parsePage } from '../scripts/sources.mjs';
 import * as t from '../docs/data/transform.js';
 import { html, statusText, addDays, ord, height, spoiler, highlightsLink } from '../docs/lib.js';
 
@@ -93,6 +94,15 @@ test('videos: titles match games whatever the team order, other videos are ignor
   assert.equal(titleKey('Philadelphia 76ers vs LA Clippers Full Game Highlights – December 27, 2026'), gameKey(game));
   assert.notEqual(titleKey('Los Angeles Clippers vs Philadelphia 76ers Full Game Highlights - December 26, 2026'), gameKey(game));
   assert.equal(titleKey('Stephen Curry 🔥'), null);
+});
+
+test('videos: both YouTube sources give the same list', () => {
+  const expected = [{ id: 'abcdefghijk', title: 'A & B vs C' }];
+  assert.deepEqual(parseFeed('<title>Channel</title><entry><yt:videoId>abcdefghijk</yt:videoId><title>A &amp; B vs C</title></entry>'), expected);
+  const page = (item) => `<script>var ytInitialData = ${JSON.stringify({ tabs: [{ items: [item, { other: null }] }] })};</script>`;
+  assert.deepEqual(parsePage(page({ lockupViewModel: { contentId: 'abcdefghijk', metadata: { lockupMetadataViewModel: { title: { content: 'A & B vs C' } } } } })), expected);
+  assert.deepEqual(parsePage(page({ videoRenderer: { videoId: 'abcdefghijk', title: { runs: [{ text: 'A & B vs C' }] } } })), expected);
+  assert.deepEqual([parseFeed('error'), parsePage('error')], [[], []]);
 });
 
 const bracketRows = ['East', 'West'].flatMap((conf) => Array.from({ length: 15 }, (_, i) => ({ conf, seed: i + 1, team: { id: `${conf[0]}${i + 1}`, abbr: `${conf[0]}${i + 1}` } })));
